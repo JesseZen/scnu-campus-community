@@ -9,19 +9,40 @@ import cn.edu.scnu.platform.common.api.ResultCode;
  */
 public class BusinessException extends RuntimeException {
 
-    private final int code;
+    private final ResultCode resultCode;
+    private final String errorMessage;
 
     public BusinessException(ResultCode resultCode) {
-        super(resultCode.getMessage());
-        this.code = resultCode.getCode();
+        this(resultCode, resultCode.getErrorMessage());
     }
 
-    public BusinessException(ResultCode resultCode, String message) {
-        super(message);
-        this.code = resultCode.getCode();
+    public BusinessException(ResultCode resultCode, String errorMessage) {
+        super(errorMessage);
+        this.resultCode = resultCode;
+        this.errorMessage = errorMessage;
     }
 
     public int getCode() {
-        return code;
+        return resultCode.getCode();
+    }
+
+    public int getHttpStatus() {
+        return resultCode.getHttpStatus();
+    }
+
+    public String getErrorCode() {
+        return resultCode.getErrorCode();
+    }
+
+    public String getUserTip() {
+        return resultCode.getUserTip();
+    }
+
+    public ResultCode getResultCode() {
+        return resultCode;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
     }
 }

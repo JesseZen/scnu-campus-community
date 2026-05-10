@@ -10,41 +10,87 @@ public enum ResultCode {
     /**
      * 请求成功。
      */
-    SUCCESS(200, "操作成功"),
+    SUCCESS(200, "00000", "操作成功", "操作成功", "操作成功"),
     /**
      * 请求参数错误。
      */
-    BAD_REQUEST(400, "请求参数错误"),
+    BAD_REQUEST(400, "A0400", "请求参数错误", "请求参数错误", "请求参数错误"),
+    /**
+     * 请求参数格式错误。
+     */
+    PARAM_INVALID(400, "A0421", "请求参数错误", "请求参数格式不正确", "请求参数格式不正确"),
     /**
      * 未完成身份认证。
      */
-    UNAUTHORIZED(401, "未授权"),
+    UNAUTHORIZED(401, "A0301", "未授权", "请先登录", "缺少有效登录态"),
+    /**
+     * 账号不存在。
+     */
+    ACCOUNT_NOT_FOUND(401, "A0201", "登录失败", "账号不存在", "未找到匹配账号"),
+    /**
+     * 密码错误。
+     */
+    PASSWORD_INCORRECT(401, "A0210", "登录失败", "账号或密码错误", "账号密码校验失败"),
+    /**
+     * Token 已过期。
+     */
+    TOKEN_EXPIRED(401, "A0230", "登录已过期", "登录已过期，请重新登录", "登录态已过期"),
+    /**
+     * 账号重复。
+     */
+    DUPLICATE_ACCOUNT(400, "A0111", "注册失败", "学号或工号已存在", "账号唯一键冲突"),
+    /**
+     * 手机号格式错误。
+     */
+    PHONE_FORMAT_INVALID(400, "A0151", "请求参数错误", "手机号格式不正确", "手机号格式校验失败"),
     /**
      * 当前用户无权限访问。
      */
-    FORBIDDEN(403, "无权限访问"),
+    FORBIDDEN(403, "A0303", "无权限访问", "无权限访问", "当前账号无权限访问资源"),
     /**
      * 请求资源不存在。
      */
-    NOT_FOUND(404, "请求资源不存在"),
+    NOT_FOUND(404, "A0404", "请求资源不存在", "请求资源不存在", "目标资源不存在"),
     /**
      * 系统内部异常。
      */
-    INTERNAL_ERROR(500, "服务器内部错误");
+    INTERNAL_ERROR(500, "B0001", "服务器内部错误", "系统繁忙，请稍后再试", "系统内部异常");
 
-    private final int code;
+    private final int httpStatus;
+    private final String errorCode;
     private final String message;
+    private final String userTip;
+    private final String errorMessage;
 
-    ResultCode(int code, String message) {
-        this.code = code;
+    ResultCode(int httpStatus, String errorCode, String message, String userTip, String errorMessage) {
+        this.httpStatus = httpStatus;
+        this.errorCode = errorCode;
         this.message = message;
+        this.userTip = userTip;
+        this.errorMessage = errorMessage;
     }
 
     public int getCode() {
-        return code;
+        return httpStatus;
+    }
+
+    public int getHttpStatus() {
+        return httpStatus;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
     }
 
     public String getMessage() {
         return message;
+    }
+
+    public String getUserTip() {
+        return userTip;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
     }
 }

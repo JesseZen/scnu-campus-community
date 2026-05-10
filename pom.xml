@@ -19,6 +19,7 @@
         <java.version>17</java.version>
         <spring-boot.version>3.3.1</spring-boot.version>
         <mybatis-spring-boot.version>3.0.3</mybatis-spring-boot.version>
+        <jjwt.version>0.12.6</jjwt.version>
         <p3c.version>2.1.1</p3c.version>
         <maven.pmd.plugin.version>3.21.2</maven.pmd.plugin.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

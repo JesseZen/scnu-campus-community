@@ -2,8 +2,11 @@ package cn.edu.scnu.platform.biz.handler;
 
 import cn.edu.scnu.platform.common.api.ApiResponse;
 import cn.edu.scnu.platform.common.api.ResultCode;
+import cn.edu.scnu.platform.common.exception.AuthException;
 import cn.edu.scnu.platform.common.exception.BusinessException;
 import cn.edu.scnu.platform.common.exception.SystemException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -17,22 +20,36 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
-    public ApiResponse<Void> handleBusinessException(BusinessException exception) {
-        return ApiResponse.failure(ResultCode.BAD_REQUEST, null);
+    public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException exception) {
+        return ResponseEntity.status(exception.getHttpStatus())
+                .body(ApiResponse.failure(exception.getResultCode(), null, exception.getErrorMessage()));
+    }
+
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAuthException(AuthException exception) {
+        return ResponseEntity.status(exception.getHttpStatus())
+                .body(ApiResponse.failure(exception.getResultCode(), null, exception.getErrorMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ApiResponse<Void> handleMethodArgumentNotValidException(MethodArgumentNotValidException exception) {
-        return ApiResponse.failure(ResultCode.BAD_REQUEST, null);
+    public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(
+            MethodArgumentNotValidException exception) {
+        FieldError fieldError = exception.getBindingResult().getFieldError();
+        String errorMessage = fieldError == null ? ResultCode.PARAM_INVALID.getErrorMessage()
+                : fieldError.getField() + ":" + fieldError.getDefaultMessage();
+        return ResponseEntity.status(ResultCode.PARAM_INVALID.getHttpStatus())
+                .body(ApiResponse.failure(ResultCode.PARAM_INVALID, null, errorMessage));
     }
 
     @ExceptionHandler(SystemException.class)
-    public ApiResponse<Void> handleSystemException(SystemException exception) {
-        return ApiResponse.failure(ResultCode.INTERNAL_ERROR, null);
+    public ResponseEntity<ApiResponse<Void>> handleSystemException(SystemException exception) {
+        return ResponseEntity.status(ResultCode.INTERNAL_ERROR.getHttpStatus())
+                .body(ApiResponse.failure(ResultCode.INTERNAL_ERROR, null, ResultCode.INTERNAL_ERROR.getErrorMessage()));
     }
 
     @ExceptionHandler(Exception.class)
-    public ApiResponse<Void> handleException(Exception exception) {
-        return ApiResponse.failure(ResultCode.INTERNAL_ERROR, null);
+    public ResponseEntity<ApiResponse<Void>> handleException(Exception exception) {
+        return ResponseEntity.status(ResultCode.INTERNAL_ERROR.getHttpStatus())
+                .body(ApiResponse.failure(ResultCode.INTERNAL_ERROR, null, ResultCode.INTERNAL_ERROR.getErrorMessage()));
     }
 }
