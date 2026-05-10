@@ -1,0 +1,4 @@
+logging:
+  level:
+    root: INFO
+    cn.edu.scnu.platform: DEBUG
