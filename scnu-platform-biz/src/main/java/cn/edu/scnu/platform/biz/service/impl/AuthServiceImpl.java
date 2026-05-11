@@ -1,0 +1,84 @@
+package cn.edu.scnu.platform.biz.service.impl;
+
+import java.time.LocalDateTime;
+
+import cn.edu.scnu.platform.biz.convert.UserAccountConvert;
+import cn.edu.scnu.platform.biz.manager.AuthManager;
+import cn.edu.scnu.platform.biz.manager.UserAccountManager;
+import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
+import cn.edu.scnu.platform.biz.model.dto.AuthLoginDTO;
+import cn.edu.scnu.platform.biz.model.dto.AuthRegisterDTO;
+import cn.edu.scnu.platform.biz.service.AuthService;
+import cn.edu.scnu.platform.biz.model.vo.AuthTokenVO;
+import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
+import cn.edu.scnu.platform.common.api.ResultCode;
+import cn.edu.scnu.platform.common.constant.UserAccountConstants;
+import cn.edu.scnu.platform.common.exception.AuthException;
+import cn.edu.scnu.platform.common.exception.BusinessException;
+import org.springframework.stereotype.Service;
+
+/**
+ * 认证服务实现。
+ *
+ * @author Jesse Zen
+ */
+@Service
+public class AuthServiceImpl implements AuthService {
+
+    private final UserAccountManager userAccountManager;
+    private final AuthManager authManager;
+    private final UserAccountConvert userAccountConvert;
+
+    public AuthServiceImpl(UserAccountManager userAccountManager, AuthManager authManager,
+            UserAccountConvert userAccountConvert) {
+        this.userAccountManager = userAccountManager;
+        this.authManager = authManager;
+        this.userAccountConvert = userAccountConvert;
+    }
+
+    @Override
+    public AuthTokenVO register(AuthRegisterDTO authRegisterDTO) {
+        UserAccountDO existUserAccountDO = userAccountManager.findByStudentId(authRegisterDTO.getStudentId());
+        if (existUserAccountDO != null) {
+            throw new BusinessException(ResultCode.DUPLICATE_ACCOUNT);
+        }
+        UserAccountDO userAccountDO = new UserAccountDO();
+        userAccountDO.setStudentId(authRegisterDTO.getStudentId());
+        userAccountDO.setName(authRegisterDTO.getName());
+        userAccountDO.setPhone(authRegisterDTO.getPhone());
+        userAccountDO.setIdentity(authRegisterDTO.getIdentity());
+        userAccountDO.setPasswordHash(authManager.encodePassword(authRegisterDTO.getPassword()));
+        userAccountDO.setAvatar(UserAccountConstants.DEFAULT_AVATAR);
+        userAccountDO.setPostCount(UserAccountConstants.DEFAULT_POST_COUNT);
+        userAccountDO.setCommentCount(UserAccountConstants.DEFAULT_COMMENT_COUNT);
+        userAccountDO.setStatus(UserAccountConstants.STATUS_ACTIVE);
+        userAccountDO.setCreateTime(LocalDateTime.now());
+        userAccountDO.setUpdateTime(LocalDateTime.now());
+        UserAccountDO createdUserAccountDO = userAccountManager.create(userAccountDO);
+        return buildAuthTokenVO(createdUserAccountDO);
+    }
+
+    @Override
+    public AuthTokenVO login(AuthLoginDTO authLoginDTO) {
+        UserAccountDO userAccountDO = userAccountManager.findByStudentId(authLoginDTO.getUsername());
+        if (userAccountDO == null) {
+            throw new AuthException(ResultCode.ACCOUNT_NOT_FOUND);
+        }
+        if (!authManager.matchesPassword(authLoginDTO.getPassword(), userAccountDO.getPasswordHash())) {
+            throw new AuthException(ResultCode.PASSWORD_INCORRECT);
+        }
+        return buildAuthTokenVO(userAccountDO);
+    }
+
+    @Override
+    public UserInfoVO getCurrentUser() {
+        throw new AuthException(ResultCode.UNAUTHORIZED);
+    }
+
+    private AuthTokenVO buildAuthTokenVO(UserAccountDO userAccountDO) {
+        AuthTokenVO authTokenVO = new AuthTokenVO();
+        authTokenVO.setToken(authManager.generateToken(userAccountDO));
+        authTokenVO.setUserInfo(userAccountConvert.toUserInfoVO(userAccountDO));
+        return authTokenVO;
+    }
+}

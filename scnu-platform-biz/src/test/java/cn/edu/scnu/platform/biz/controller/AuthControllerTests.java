@@ -4,11 +4,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+
+import cn.edu.scnu.platform.infra.config.MybatisConfig;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,11 +29,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "spring.datasource.password=",
                 "spring.sql.init.mode=always",
                 "spring.sql.init.schema-locations=file:../scnu-platform-start/src/test/resources/schema.sql",
+                "mybatis.mapper-locations=classpath*:mapper/**/*.xml",
+                "mybatis.type-aliases-package=cn.edu.scnu.platform.biz.model.dataobject",
+                "scnu.jwt.secret=change-this-in-real-env-change-this-secret",
+                "scnu.jwt.issuer=scnu-platform-test",
+                "scnu.jwt.expiration-minutes=120",
                 "spring.data.redis.host=localhost",
                 "spring.data.redis.port=6379"
         }
 )
 @AutoConfigureMockMvc
+@Sql(statements = "DELETE FROM user_account", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class AuthControllerTests {
 
     @Autowired
@@ -52,9 +63,71 @@ class AuthControllerTests {
                 .andExpect(jsonPath("$.data.userInfo.studentId").value("2021001001"));
     }
 
+    @Test
+    void registerShouldRejectDuplicateAccount() throws Exception {
+        registerDefaultAccount();
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(defaultRegisterRequest()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0111"));
+    }
+
+    @Test
+    void loginShouldRejectUnknownAccount() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username":"2021001999",
+                                  "password":"123456"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0201"));
+    }
+
+    @Test
+    void loginShouldRejectWrongPassword() throws Exception {
+        registerDefaultAccount();
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username":"2021001001",
+                                  "password":"654321"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0210"));
+    }
+
+    private void registerDefaultAccount() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(defaultRegisterRequest()))
+                .andExpect(status().isOk());
+    }
+
+    private String defaultRegisterRequest() {
+        return """
+                {
+                  "studentId":"2021001001",
+                  "name":"张三",
+                  "phone":"13800138000",
+                  "identity":"student",
+                  "password":"123456"
+                }
+                """;
+    }
+
     @SpringBootConfiguration
     @EnableAutoConfiguration
+    @ConfigurationPropertiesScan(basePackages = "cn.edu.scnu.platform")
     @ComponentScan(basePackages = "cn.edu.scnu.platform")
+    @Import(MybatisConfig.class)
     static class TestConfiguration {
     }
 }

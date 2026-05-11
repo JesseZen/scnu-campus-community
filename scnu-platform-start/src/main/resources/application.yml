@@ -27,6 +27,6 @@ scnu:
     name: scnu-platform
     env: ${SCNU_APP_ENV:dev}
   jwt:
-    secret: ${SCNU_JWT_SECRET:change-this-in-real-env}
+    secret: ${SCNU_JWT_SECRET:change-this-in-real-env-change-this-secret}
     issuer: ${SCNU_JWT_ISSUER:scnu-platform}
     expiration-minutes: ${SCNU_JWT_EXPIRATION_MINUTES:120}
