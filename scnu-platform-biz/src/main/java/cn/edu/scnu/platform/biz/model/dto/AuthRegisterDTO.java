@@ -70,4 +70,14 @@ public class AuthRegisterDTO {
     public void setPassword(String password) {
         this.password = password;
     }
+
+    @Override
+    public String toString() {
+        return "AuthRegisterDTO{"
+                + "studentId='" + studentId + '\''
+                + ", name='" + name + '\''
+                + ", phone='" + phone + '\''
+                + ", identity='" + identity + '\''
+                + '}';
+    }
 }

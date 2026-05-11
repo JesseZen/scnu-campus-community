@@ -52,4 +52,15 @@ public class CurrentUserInfoDTO {
     public void setIdentity(String identity) {
         this.identity = identity;
     }
+
+    @Override
+    public String toString() {
+        return "CurrentUserInfoDTO{"
+                + "id=" + id
+                + ", studentId='" + studentId + '\''
+                + ", name='" + name + '\''
+                + ", phone='" + phone + '\''
+                + ", identity='" + identity + '\''
+                + '}';
+    }
 }

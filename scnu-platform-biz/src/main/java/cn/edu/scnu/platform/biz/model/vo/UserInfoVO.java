@@ -88,4 +88,19 @@ public class UserInfoVO {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    @Override
+    public String toString() {
+        return "UserInfoVO{"
+                + "id='" + id + '\''
+                + ", studentId='" + studentId + '\''
+                + ", name='" + name + '\''
+                + ", phone='" + phone + '\''
+                + ", identity='" + identity + '\''
+                + ", avatar='" + avatar + '\''
+                + ", postCount=" + postCount
+                + ", commentCount=" + commentCount
+                + ", status='" + status + '\''
+                + '}';
+    }
 }

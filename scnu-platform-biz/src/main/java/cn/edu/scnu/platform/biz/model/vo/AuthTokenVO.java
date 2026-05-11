@@ -25,4 +25,12 @@ public class AuthTokenVO {
     public void setUserInfo(UserInfoVO userInfo) {
         this.userInfo = userInfo;
     }
+
+    @Override
+    public String toString() {
+        return "AuthTokenVO{"
+                + "token='" + token + '\''
+                + ", userInfo=" + userInfo
+                + '}';
+    }
 }
