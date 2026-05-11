@@ -8,9 +8,11 @@ import cn.edu.scnu.platform.biz.manager.UserAccountManager;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
 import cn.edu.scnu.platform.biz.model.dto.AuthLoginDTO;
 import cn.edu.scnu.platform.biz.model.dto.AuthRegisterDTO;
-import cn.edu.scnu.platform.biz.service.AuthService;
 import cn.edu.scnu.platform.biz.model.vo.AuthTokenVO;
 import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
+import cn.edu.scnu.platform.biz.service.AuthService;
+import cn.edu.scnu.platform.biz.support.AuthContextHolder;
+import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.constant.UserAccountConstants;
 import cn.edu.scnu.platform.common.exception.AuthException;
@@ -72,7 +74,15 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public UserInfoVO getCurrentUser() {
-        throw new AuthException(ResultCode.UNAUTHORIZED);
+        CurrentUserInfoDTO currentUserInfoDTO = AuthContextHolder.getCurrentUser();
+        if (currentUserInfoDTO == null || currentUserInfoDTO.getId() == null) {
+            throw new AuthException(ResultCode.UNAUTHORIZED);
+        }
+        UserAccountDO userAccountDO = userAccountManager.findById(currentUserInfoDTO.getId());
+        if (userAccountDO == null) {
+            throw new AuthException(ResultCode.ACCOUNT_NOT_FOUND);
+        }
+        return userAccountConvert.toUserInfoVO(userAccountDO);
     }
 
     private AuthTokenVO buildAuthTokenVO(UserAccountDO userAccountDO) {

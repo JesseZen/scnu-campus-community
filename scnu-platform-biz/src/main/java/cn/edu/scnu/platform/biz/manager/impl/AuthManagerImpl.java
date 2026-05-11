@@ -1,16 +1,8 @@
 package cn.edu.scnu.platform.biz.manager.impl;
 
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.Date;
-
-import javax.crypto.SecretKey;
-
 import cn.edu.scnu.platform.biz.manager.AuthManager;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
-import cn.edu.scnu.platform.common.config.properties.JwtProperties;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -22,11 +14,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthManagerImpl implements AuthManager {
 
-    private final JwtProperties jwtProperties;
+    private final JwtTokenService jwtTokenService;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
 
-    public AuthManagerImpl(JwtProperties jwtProperties) {
-        this.jwtProperties = jwtProperties;
+    public AuthManagerImpl(JwtTokenService jwtTokenService) {
+        this.jwtTokenService = jwtTokenService;
         this.bCryptPasswordEncoder = new BCryptPasswordEncoder();
     }
 
@@ -42,20 +34,6 @@ public class AuthManagerImpl implements AuthManager {
 
     @Override
     public String generateToken(UserAccountDO userAccountDO) {
-        Instant now = Instant.now();
-        Instant expirationAt = now.plusSeconds(jwtProperties.getExpirationMinutes().longValue() * 60L);
-        return Jwts.builder()
-                .subject(String.valueOf(userAccountDO.getId()))
-                .claim("studentId", userAccountDO.getStudentId())
-                .claim("identity", userAccountDO.getIdentity())
-                .issuer(jwtProperties.getIssuer())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(expirationAt))
-                .signWith(buildSecretKey())
-                .compact();
-    }
-
-    private SecretKey buildSecretKey() {
-        return Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
+        return jwtTokenService.generateToken(userAccountDO);
     }
 }

@@ -14,14 +14,17 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final TraceIdInterceptor traceIdInterceptor;
+    private final AuthInterceptor authInterceptor;
 
     @Autowired
-    public WebMvcConfig(TraceIdInterceptor traceIdInterceptor) {
+    public WebMvcConfig(TraceIdInterceptor traceIdInterceptor, AuthInterceptor authInterceptor) {
         this.traceIdInterceptor = traceIdInterceptor;
+        this.authInterceptor = authInterceptor;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(traceIdInterceptor).addPathPatterns("/**");
+        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
     }
 }

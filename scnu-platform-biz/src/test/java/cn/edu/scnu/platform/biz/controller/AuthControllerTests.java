@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import cn.edu.scnu.platform.infra.config.MybatisConfig;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,11 +105,43 @@ class AuthControllerTests {
                 .andExpect(jsonPath("$.errorCode").value("A0210"));
     }
 
+    @Test
+    void currentUserShouldRejectMissingToken() throws Exception {
+        mockMvc.perform(get("/api/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0301"));
+    }
+
+    @Test
+    void currentUserShouldReturnOwnProfileWhenBearerTokenIsValid() throws Exception {
+        String token = registerAndExtractToken();
+
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.studentId").value("2021001001"))
+                .andExpect(jsonPath("$.data.phone").value("13800138000"));
+    }
+
     private void registerDefaultAccount() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(defaultRegisterRequest()))
                 .andExpect(status().isOk());
+    }
+
+    private String registerAndExtractToken() throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(defaultRegisterRequest()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        int tokenStart = response.indexOf("\"token\":\"");
+        int valueStart = tokenStart + "\"token\":\"".length();
+        int valueEnd = response.indexOf('"', valueStart);
+        return response.substring(valueStart, valueEnd);
     }
 
     private String defaultRegisterRequest() {
