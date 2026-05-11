@@ -1,0 +1,36 @@
+package cn.edu.scnu.platform.biz.dao;
+
+import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 用户账号数据访问接口。
+ *
+ * @author Jesse Zen
+ */
+public interface UserAccountDao {
+
+    /**
+     * 根据学号或工号查询用户。
+     *
+     * @param studentId 学号或工号
+     * @return 用户账号
+     */
+    UserAccountDO findByStudentId(@Param("studentId") String studentId);
+
+    /**
+     * 根据主键查询用户。
+     *
+     * @param id 主键
+     * @return 用户账号
+     */
+    UserAccountDO findById(@Param("id") Long id);
+
+    /**
+     * 新增用户账号。
+     *
+     * @param userAccountDO 用户账号
+     * @return 影响行数
+     */
+    int insert(UserAccountDO userAccountDO);
+}
