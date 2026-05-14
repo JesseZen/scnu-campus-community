@@ -2,3 +2,4 @@
 .codex/
 **/target/
 tmp-input/
+.worktrees/
