@@ -1,0 +1,95 @@
+package cn.edu.scnu.platform;
+
+import cn.edu.scnu.platform.biz.dao.UserAccountDao;
+import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
+import cn.edu.scnu.platform.biz.model.enums.UserIdentityEnum;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 数据库迁移基线测试。
+ *
+ * @author Jesse Zen
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+@Sql(statements = "DELETE FROM user_account", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+class MigrationBaselineTests {
+
+    @Autowired
+    private Flyway flyway;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private UserAccountDao userAccountDao;
+
+    @Test
+    void flywayShouldRecordBaselineMigration() {
+        assertTrue(flyway.info().applied().length >= 1);
+        Integer appliedCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE",
+                Integer.class);
+        assertNotNull(appliedCount);
+        assertTrue(appliedCount >= 1);
+    }
+
+    @Test
+    void migrationShouldCreateUserAccountColumnsForMapper() {
+        List<String> columnNames = jdbcTemplate.queryForList(
+                "SELECT LOWER(column_name) FROM information_schema.columns WHERE LOWER(table_name) = 'user_account'",
+                String.class);
+
+        assertTrue(columnNames.contains("id"));
+        assertTrue(columnNames.contains("student_id"));
+        assertTrue(columnNames.contains("name"));
+        assertTrue(columnNames.contains("phone"));
+        assertTrue(columnNames.contains("identity"));
+        assertTrue(columnNames.contains("password_hash"));
+        assertTrue(columnNames.contains("avatar"));
+        assertTrue(columnNames.contains("post_count"));
+        assertTrue(columnNames.contains("comment_count"));
+        assertTrue(columnNames.contains("status"));
+        assertTrue(columnNames.contains("create_time"));
+        assertTrue(columnNames.contains("update_time"));
+    }
+
+    @Test
+    void userAccountDaoShouldInsertAndReadAfterMigration() {
+        UserAccountDO userAccountDO = new UserAccountDO();
+        userAccountDO.setStudentId("2026001001");
+        userAccountDO.setName("Migration Test");
+        userAccountDO.setPhone("13800138000");
+        userAccountDO.setIdentity(UserIdentityEnum.STUDENT.getCode());
+        userAccountDO.setPasswordHash("hashed-password");
+        userAccountDO.setAvatar("");
+        userAccountDO.setPostCount(0L);
+        userAccountDO.setCommentCount(0L);
+        userAccountDO.setStatus("enabled");
+        LocalDateTime now = LocalDateTime.of(2026, 6, 17, 10, 0, 0);
+        userAccountDO.setCreateTime(now);
+        userAccountDO.setUpdateTime(now);
+
+        int inserted = userAccountDao.insert(userAccountDO);
+        UserAccountDO saved = userAccountDao.findByStudentId("2026001001");
+
+        assertEquals(1, inserted);
+        assertNotNull(userAccountDO.getId());
+        assertNotNull(saved);
+        assertEquals("Migration Test", saved.getName());
+        assertEquals(UserIdentityEnum.STUDENT.getCode(), saved.getIdentity());
+    }
+}
