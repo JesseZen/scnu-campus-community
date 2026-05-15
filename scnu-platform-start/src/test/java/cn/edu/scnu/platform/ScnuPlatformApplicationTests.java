@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * SCNU 平台启动测试。
@@ -23,5 +24,6 @@ class ScnuPlatformApplicationTests {
     @Test
     void contextLoads() {
         assertNotNull(flyway);
+        assertTrue(flyway.info().applied().length >= 1);
     }
 }
