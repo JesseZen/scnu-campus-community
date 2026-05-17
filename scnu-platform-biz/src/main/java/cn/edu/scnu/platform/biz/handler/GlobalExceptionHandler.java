@@ -5,6 +5,7 @@ import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.exception.AuthException;
 import cn.edu.scnu.platform.common.exception.BusinessException;
 import cn.edu.scnu.platform.common.exception.SystemException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -52,6 +53,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleNoResourceFoundException(NoResourceFoundException exception) {
         return ResponseEntity.status(ResultCode.NOT_FOUND.getHttpStatus())
                 .body(ApiResponse.failure(ResultCode.NOT_FOUND, null, exception.getMessage()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException exception) {
+        return ResponseEntity.status(ResultCode.FILE_SIZE_EXCEEDED.getHttpStatus())
+                .body(ApiResponse.failure(ResultCode.FILE_SIZE_EXCEEDED, null, ResultCode.FILE_SIZE_EXCEEDED.getErrorMessage()));
     }
 
     @ExceptionHandler(Exception.class)

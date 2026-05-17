@@ -1,0 +1,31 @@
+package cn.edu.scnu.platform.biz.service;
+
+import cn.edu.scnu.platform.biz.model.vo.UploadImageVO;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * 上传服务。
+ *
+ * @author Jesse Zen
+ */
+public interface UploadService {
+
+    /**
+     * 上传图片。
+     *
+     * @param multipartFile 图片文件
+     * @param type 上传类型
+     * @return 上传结果
+     */
+    UploadImageVO uploadImage(MultipartFile multipartFile, String type);
+
+    /**
+     * 读取已上传文件。
+     *
+     * @param storageKey 存储键
+     * @return 文件响应
+     */
+    ResponseEntity<Resource> loadAsResponse(String storageKey);
+}

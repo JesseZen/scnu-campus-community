@@ -1,5 +1,9 @@
 package cn.edu.scnu.platform.biz.controller;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -56,6 +60,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Sql(statements = "DELETE FROM user_account", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class UploadControllerTests {
 
+    private static final Pattern URL_PATTERN = Pattern.compile("^http://localhost:8080/api/uploads/.+");
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -66,8 +72,45 @@ class UploadControllerTests {
                         .file(new MockMultipartFile("file", "demo.png", "image/png", new byte[] {1, 2, 3}))
                         .param("type", "avatar")
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.data.url", startsWith("http://localhost:8080")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.url", startsWith("http://localhost:8080/api/uploads/")));
+    }
+
+    @Test
+    void uploadShouldRejectUnsupportedContentType() throws Exception {
+        String token = registerAndExtractToken();
+        mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "bad.txt", "text/plain", "bad".getBytes(StandardCharsets.UTF_8)))
+                        .param("type", "avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0701"));
+    }
+
+    @Test
+    void uploadShouldRejectMissingToken() throws Exception {
+        mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "demo.png", "image/png", new byte[] {1, 2, 3}))
+                        .param("type", "avatar"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0301"));
+    }
+
+    @Test
+    void uploadedUrlShouldBeAccessibleAfterSuccessfulUpload() throws Exception {
+        String token = registerAndExtractToken();
+        String response = mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "demo.png", "image/png", new byte[] {1, 2, 3}))
+                        .param("type", "avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String url = extractUrl(response);
+        mockMvc.perform(get(URI.create(url).getPath())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     private String registerAndExtractToken() throws Exception {
@@ -90,6 +133,17 @@ class UploadControllerTests {
         int valueStart = tokenStart + "\"token\":\"".length();
         int valueEnd = response.indexOf('"', valueStart);
         return response.substring(valueStart, valueEnd);
+    }
+
+    private String extractUrl(String response) {
+        int urlStart = response.indexOf("\"url\":\"");
+        int valueStart = urlStart + "\"url\":\"".length();
+        int valueEnd = response.indexOf('"', valueStart);
+        String url = response.substring(valueStart, valueEnd);
+        if (!URL_PATTERN.matcher(url).matches()) {
+            throw new AssertionError("Unexpected upload url: " + url);
+        }
+        return url;
     }
 
     @SpringBootConfiguration
