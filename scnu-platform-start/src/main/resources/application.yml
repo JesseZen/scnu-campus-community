@@ -34,3 +34,8 @@ scnu:
     secret: ${SCNU_JWT_SECRET:change-this-in-real-env-change-this-secret}
     issuer: ${SCNU_JWT_ISSUER:scnu-platform}
     expiration-minutes: ${SCNU_JWT_EXPIRATION_MINUTES:120}
+  upload:
+    storage-mode: ${SCNU_UPLOAD_STORAGE_MODE:local}
+    public-base-url: ${SCNU_UPLOAD_PUBLIC_BASE_URL:http://localhost:8080}
+    max-file-size: ${SCNU_UPLOAD_MAX_FILE_SIZE:5242880}
+    local-directory: ${SCNU_UPLOAD_LOCAL_DIRECTORY:${java.io.tmpdir}/scnu-platform/uploads}

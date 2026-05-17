@@ -17,3 +17,10 @@ spring:
 logging:
   level:
     root: WARN
+
+scnu:
+  upload:
+    storage-mode: local
+    public-base-url: http://localhost:8080
+    max-file-size: 5242880
+    local-directory: ${java.io.tmpdir}/scnu-platform-test/uploads

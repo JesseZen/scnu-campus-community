@@ -23,4 +23,11 @@ class ApiResponseErrorTests {
         Assertions.assertEquals("A0301", ResultCode.UNAUTHORIZED.getErrorCode());
         Assertions.assertEquals("00000", ResultCode.SUCCESS.getErrorCode());
     }
+
+    @Test
+    void uploadResultCodesShouldExposeStructuredClientErrors() {
+        Assertions.assertEquals("A0701", ResultCode.FILE_TYPE_UNSUPPORTED.getErrorCode());
+        Assertions.assertEquals("A0702", ResultCode.FILE_SIZE_EXCEEDED.getErrorCode());
+        Assertions.assertEquals(500, ResultCode.UPLOAD_STORAGE_FAILED.getHttpStatus());
+    }
 }
