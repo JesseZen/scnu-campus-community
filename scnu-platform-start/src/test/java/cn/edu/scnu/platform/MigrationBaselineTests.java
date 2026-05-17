@@ -11,6 +11,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -33,6 +36,9 @@ class MigrationBaselineTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private DataSource dataSource;
 
     @Autowired
     private UserAccountDao userAccountDao;
@@ -91,5 +97,13 @@ class MigrationBaselineTests {
         assertNotNull(saved);
         assertEquals("Migration Test", saved.getName());
         assertEquals(UserIdentityEnum.STUDENT.getCode(), saved.getIdentity());
+    }
+
+    @Test
+    void uploadFileTableShouldExistAfterMigration() throws Exception {
+        try (Connection connection = dataSource.getConnection()) {
+            ResultSet resultSet = connection.getMetaData().getColumns(null, null, "upload_file", "storage_key");
+            assertTrue(resultSet.next());
+        }
     }
 }
