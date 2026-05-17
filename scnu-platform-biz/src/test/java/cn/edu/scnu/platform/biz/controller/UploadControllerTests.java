@@ -1,0 +1,102 @@
+package cn.edu.scnu.platform.biz.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import cn.edu.scnu.platform.infra.config.MybatisConfig;
+
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * 上传控制器测试。
+ *
+ * @author Jesse Zen
+ */
+@SpringBootTest(
+        classes = UploadControllerTests.TestConfiguration.class,
+        properties = {
+                "spring.profiles.active=test",
+                "spring.datasource.url=jdbc:h2:mem:scnu_platform;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false",
+                "spring.datasource.driver-class-name=org.h2.Driver",
+                "spring.datasource.username=sa",
+                "spring.datasource.password=",
+                "spring.flyway.enabled=true",
+                "spring.flyway.locations=classpath:db/migration",
+                "spring.sql.init.mode=never",
+                "mybatis.mapper-locations=classpath*:mapper/**/*.xml",
+                "mybatis.type-aliases-package=cn.edu.scnu.platform.biz.model.dataobject",
+                "scnu.jwt.secret=change-this-in-real-env-change-this-secret",
+                "scnu.jwt.issuer=scnu-platform-test",
+                "scnu.jwt.expiration-minutes=120",
+                "scnu.upload.public-base-url=http://localhost:8080",
+                "scnu.upload.storage-mode=local",
+                "scnu.upload.max-file-size=5242880",
+                "scnu.upload.local-directory=${java.io.tmpdir}/scnu-platform-test/uploads",
+                "spring.data.redis.host=localhost",
+                "spring.data.redis.port=6379"
+        }
+)
+@AutoConfigureMockMvc
+@Sql(statements = "DELETE FROM user_account", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+class UploadControllerTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void uploadShouldPersistMetadataAndReturnUrlForAuthenticatedUser() throws Exception {
+        String token = registerAndExtractToken();
+        mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "demo.png", "image/png", new byte[] {1, 2, 3}))
+                        .param("type", "avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.data.url", startsWith("http://localhost:8080")));
+    }
+
+    private String registerAndExtractToken() throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "studentId":"2021001001",
+                                  "name":"张三",
+                                  "phone":"13800138000",
+                                  "identity":"student",
+                                  "password":"123456"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        int tokenStart = response.indexOf("\"token\":\"");
+        int valueStart = tokenStart + "\"token\":\"".length();
+        int valueEnd = response.indexOf('"', valueStart);
+        return response.substring(valueStart, valueEnd);
+    }
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @ConfigurationPropertiesScan(basePackages = "cn.edu.scnu.platform")
+    @ComponentScan(basePackages = "cn.edu.scnu.platform")
+    @Import(MybatisConfig.class)
+    static class TestConfiguration {
+    }
+}
