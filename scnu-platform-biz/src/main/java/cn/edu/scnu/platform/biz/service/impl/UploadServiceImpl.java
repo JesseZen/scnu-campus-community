@@ -1,11 +1,15 @@
 package cn.edu.scnu.platform.biz.service.impl;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import cn.edu.scnu.platform.biz.dao.UploadFileDao;
 import cn.edu.scnu.platform.biz.manager.UploadManager;
 import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.biz.model.enums.UploadTypeEnum;
+import cn.edu.scnu.platform.biz.model.dataobject.UploadFileDO;
 import cn.edu.scnu.platform.biz.model.vo.UploadImageVO;
 import cn.edu.scnu.platform.biz.service.UploadService;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
@@ -27,11 +31,20 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class UploadServiceImpl implements UploadService {
 
+    private static final byte[] PNG_SIGNATURE = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    private static final byte[] JPEG_SIGNATURE = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
+    private static final byte[] GIF87A_SIGNATURE = new byte[] {0x47, 0x49, 0x46, 0x38, 0x37, 0x61};
+    private static final byte[] GIF89A_SIGNATURE = new byte[] {0x47, 0x49, 0x46, 0x38, 0x39, 0x61};
+    private static final byte[] WEBP_RIFF_SIGNATURE = new byte[] {0x52, 0x49, 0x46, 0x46};
+    private static final byte[] WEBP_SIGNATURE = new byte[] {0x57, 0x45, 0x42, 0x50};
+
     private final UploadManager uploadManager;
+    private final UploadFileDao uploadFileDao;
     private final UploadProperties uploadProperties;
 
-    public UploadServiceImpl(UploadManager uploadManager, UploadProperties uploadProperties) {
+    public UploadServiceImpl(UploadManager uploadManager, UploadFileDao uploadFileDao, UploadProperties uploadProperties) {
         this.uploadManager = uploadManager;
+        this.uploadFileDao = uploadFileDao;
         this.uploadProperties = uploadProperties;
     }
 
@@ -41,7 +54,7 @@ public class UploadServiceImpl implements UploadService {
         validateFile(multipartFile);
         UploadTypeEnum uploadTypeEnum = UploadTypeEnum.fromCode(type);
         if (uploadTypeEnum == null) {
-            throw new BusinessException(ResultCode.PARAM_INVALID);
+            uploadTypeEnum = UploadTypeEnum.POST;
         }
         String url = uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile);
         return new UploadImageVO(url);
@@ -50,7 +63,11 @@ public class UploadServiceImpl implements UploadService {
     @Override
     public ResponseEntity<Resource> loadAsResponse(String storageKey) {
         String normalizedStorageKey = normalizeStorageKey(storageKey);
-        Path path = Path.of(uploadProperties.getLocalDirectory(), normalizedStorageKey);
+        UploadFileDO uploadFileDO = uploadFileDao.findByStorageKey(normalizedStorageKey);
+        if (uploadFileDO == null || !UploadConstants.UPLOAD_STATUS_ACTIVE.equals(uploadFileDO.getStatus())) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "文件不存在");
+        }
+        Path path = Path.of(uploadProperties.getLocalDirectory(), uploadFileDO.getStorageKey());
         if (!Files.exists(path)) {
             throw new BusinessException(ResultCode.NOT_FOUND, "文件不存在");
         }
@@ -61,14 +78,59 @@ public class UploadServiceImpl implements UploadService {
         if (multipartFile == null || multipartFile.isEmpty()) {
             throw new BusinessException(ResultCode.PARAM_INVALID);
         }
-        String contentType = multipartFile.getContentType();
-        if (contentType == null || !UploadConstants.SUPPORTED_IMAGE_CONTENT_TYPES.contains(contentType)) {
-            throw new BusinessException(ResultCode.FILE_TYPE_UNSUPPORTED);
-        }
         Long maxFileSize = uploadProperties.getMaxFileSize();
         if (maxFileSize != null && multipartFile.getSize() > maxFileSize) {
             throw new BusinessException(ResultCode.FILE_SIZE_EXCEEDED);
         }
+        String detectedContentType = detectContentType(multipartFile);
+        if (detectedContentType == null
+                || !UploadConstants.SUPPORTED_IMAGE_CONTENT_TYPES.contains(detectedContentType)) {
+            throw new BusinessException(ResultCode.FILE_TYPE_UNSUPPORTED);
+        }
+    }
+
+    private String detectContentType(MultipartFile multipartFile) {
+        try (InputStream inputStream = multipartFile.getInputStream()) {
+            byte[] headerBytes = inputStream.readNBytes(UploadConstants.IMAGE_HEADER_BYTES);
+            if (startsWith(headerBytes, PNG_SIGNATURE)) {
+                return "image/png";
+            }
+            if (startsWith(headerBytes, JPEG_SIGNATURE)) {
+                return "image/jpeg";
+            }
+            if (startsWith(headerBytes, GIF87A_SIGNATURE) || startsWith(headerBytes, GIF89A_SIGNATURE)) {
+                return "image/gif";
+            }
+            if (startsWith(headerBytes, WEBP_RIFF_SIGNATURE)
+                    && headerBytes.length >= UploadConstants.WEBP_SIGNATURE_END
+                    && startsWith(slice(headerBytes, UploadConstants.WEBP_SIGNATURE_OFFSET,
+                    UploadConstants.WEBP_SIGNATURE_END), WEBP_SIGNATURE)) {
+                return "image/webp";
+            }
+            return multipartFile.getContentType();
+        } catch (IOException exception) {
+            return null;
+        }
+    }
+
+    private boolean startsWith(byte[] source, byte[] prefix) {
+        if (source == null || prefix == null || source.length < prefix.length) {
+            return false;
+        }
+        for (int index = 0; index < prefix.length; index++) {
+            if (source[index] != prefix[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private byte[] slice(byte[] source, int startInclusive, int endExclusive) {
+        byte[] result = new byte[endExclusive - startInclusive];
+        for (int index = startInclusive; index < endExclusive; index++) {
+            result[index - startInclusive] = source[index];
+        }
+        return result;
     }
 
     private String normalizeStorageKey(String storageKey) {

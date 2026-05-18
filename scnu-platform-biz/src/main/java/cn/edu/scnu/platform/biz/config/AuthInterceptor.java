@@ -5,6 +5,7 @@ import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.constant.AuthConstants;
+import cn.edu.scnu.platform.common.constant.UploadConstants;
 import cn.edu.scnu.platform.common.exception.AuthException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,6 +54,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private boolean isWhitelisted(String requestUri) {
         return requestUri.startsWith(AuthConstants.AUTH_LOGIN_PATH)
                 || requestUri.startsWith(AuthConstants.AUTH_REGISTER_PATH)
-                || requestUri.startsWith(AuthConstants.HEALTH_CHECK_PATH);
+                || requestUri.startsWith(AuthConstants.HEALTH_CHECK_PATH)
+                || requestUri.startsWith(UploadConstants.MEDIA_ACCESS_PATH);
     }
 }

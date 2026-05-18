@@ -18,7 +18,6 @@ import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
 import cn.edu.scnu.platform.common.constant.UploadConstants;
 import cn.edu.scnu.platform.common.exception.BusinessException;
-import cn.edu.scnu.platform.common.exception.SystemException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -50,7 +49,13 @@ public class UploadManagerImpl implements UploadManager {
             throw new BusinessException(ResultCode.PARAM_INVALID);
         }
         UploadStoreDTO uploadStoreDTO = buildUploadStoreDTO(currentUserInfoDTO, uploadTypeEnum, multipartFile);
-        persistUploadFile(uploadStoreDTO);
+        try {
+            storeFile(multipartFile, uploadStoreDTO.getLocalPath());
+            persistUploadFile(uploadStoreDTO);
+        } catch (RuntimeException exception) {
+            cleanupStoredFile(uploadStoreDTO.getLocalPath());
+            throw new BusinessException(ResultCode.UPLOAD_STORAGE_FAILED, ResultCode.UPLOAD_STORAGE_FAILED.getErrorMessage());
+        }
         return uploadStoreDTO.getPublicUrl();
     }
 
@@ -71,7 +76,6 @@ public class UploadManagerImpl implements UploadManager {
         uploadStoreDTO.setLocalPath(localPath);
         uploadStoreDTO.setCreateTime(LocalDateTime.now());
         uploadStoreDTO.setUpdateTime(LocalDateTime.now());
-        storeFile(multipartFile, localPath);
         return uploadStoreDTO;
     }
 
@@ -96,7 +100,16 @@ public class UploadManagerImpl implements UploadManager {
             Files.createDirectories(targetPath.getParent());
             Files.copy(multipartFile.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
-            throw new SystemException("Failed to store upload file", exception);
+            throw new BusinessException(ResultCode.UPLOAD_STORAGE_FAILED, ResultCode.UPLOAD_STORAGE_FAILED.getErrorMessage());
+        }
+    }
+
+    private void cleanupStoredFile(String localPath) {
+        try {
+            Path targetPath = Path.of(localPath);
+            Files.deleteIfExists(targetPath);
+        } catch (IOException exception) {
+            throw new BusinessException(ResultCode.UPLOAD_STORAGE_FAILED, ResultCode.UPLOAD_STORAGE_FAILED.getErrorMessage());
         }
     }
 

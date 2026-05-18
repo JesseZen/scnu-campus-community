@@ -25,4 +25,12 @@ public interface UploadFileDao {
      * @return 上传文件记录
      */
     UploadFileDO findById(@Param("id") Long id);
+
+    /**
+     * 按存储键查询上传文件记录。
+     *
+     * @param storageKey 存储键
+     * @return 上传文件记录
+     */
+    UploadFileDO findByStorageKey(@Param("storageKey") String storageKey);
 }

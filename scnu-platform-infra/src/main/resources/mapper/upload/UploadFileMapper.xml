@@ -29,6 +29,12 @@
         WHERE id = #{id}
     </select>
 
+    <select id="findByStorageKey" resultMap="UploadFileResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM upload_file
+        WHERE storage_key = #{storageKey}
+    </select>
+
     <insert id="insert" parameterType="cn.edu.scnu.platform.biz.model.dataobject.UploadFileDO"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO upload_file (
