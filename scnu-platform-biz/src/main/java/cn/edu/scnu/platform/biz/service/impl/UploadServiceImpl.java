@@ -75,13 +75,15 @@ public class UploadServiceImpl implements UploadService {
         if (storageKey == null) {
             return "";
         }
-        String normalized = storageKey.startsWith("/") ? storageKey.substring(1) : storageKey;
-        String mediaPrefix = UploadConstants.MEDIA_ACCESS_PATH.startsWith("/")
+        String normalized = storageKey.startsWith(UploadConstants.PATH_SEPARATOR)
+                ? storageKey.substring(1)
+                : storageKey;
+        String mediaPrefix = UploadConstants.MEDIA_ACCESS_PATH.startsWith(UploadConstants.PATH_SEPARATOR)
                 ? UploadConstants.MEDIA_ACCESS_PATH.substring(1)
                 : UploadConstants.MEDIA_ACCESS_PATH;
-        if (normalized.startsWith(mediaPrefix + "/")) {
+        if (normalized.startsWith(mediaPrefix + UploadConstants.PATH_SEPARATOR)) {
             normalized = normalized.substring(mediaPrefix.length() + 1);
         }
-        return normalized.replace("..", "");
+        return normalized.replace(UploadConstants.PARENT_PATH_TOKEN, "");
     }
 }

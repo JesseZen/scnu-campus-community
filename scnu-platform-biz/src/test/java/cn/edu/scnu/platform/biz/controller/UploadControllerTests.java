@@ -8,16 +8,35 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import cn.edu.scnu.platform.biz.config.AuthInterceptor;
+import cn.edu.scnu.platform.biz.config.TraceIdInterceptor;
+import cn.edu.scnu.platform.biz.config.WebMvcConfig;
+import cn.edu.scnu.platform.biz.controller.AuthController;
+import cn.edu.scnu.platform.biz.controller.UploadController;
+import cn.edu.scnu.platform.biz.controller.UploadMediaController;
+import cn.edu.scnu.platform.biz.controller.UserController;
+import cn.edu.scnu.platform.biz.convert.SystemConvert;
+import cn.edu.scnu.platform.biz.convert.UserAccountConvert;
+import cn.edu.scnu.platform.biz.handler.GlobalExceptionHandler;
+import cn.edu.scnu.platform.biz.manager.impl.AuthManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.SystemManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.UploadManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
+import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
+import cn.edu.scnu.platform.biz.support.JwtTokenService;
+import cn.edu.scnu.platform.common.config.properties.JwtProperties;
+import cn.edu.scnu.platform.common.config.properties.UploadProperties;
 import cn.edu.scnu.platform.infra.config.MybatisConfig;
 
 import static org.hamcrest.Matchers.startsWith;
@@ -148,9 +167,28 @@ class UploadControllerTests {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @ConfigurationPropertiesScan(basePackages = "cn.edu.scnu.platform")
-    @ComponentScan(basePackages = "cn.edu.scnu.platform")
-    @Import(MybatisConfig.class)
+    @EnableConfigurationProperties({JwtProperties.class, UploadProperties.class})
+    @Import({
+            MybatisConfig.class,
+            AuthController.class,
+            UserController.class,
+            UploadController.class,
+            UploadMediaController.class,
+            AuthServiceImpl.class,
+            UploadServiceImpl.class,
+            UserAccountManagerImpl.class,
+            AuthManagerImpl.class,
+            UploadManagerImpl.class,
+            SystemManagerImpl.class,
+            SystemConvert.class,
+            UserAccountConvert.class,
+            GlobalExceptionHandler.class,
+            WebMvcConfig.class,
+            TraceIdInterceptor.class,
+            AuthInterceptor.class,
+            JwtTokenService.class,
+            HealthCheckServiceImpl.class
+    })
     static class TestConfiguration {
     }
 }

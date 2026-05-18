@@ -111,21 +111,23 @@ public class UploadManagerImpl implements UploadManager {
 
     private String buildStorageKey(UploadTypeEnum uploadTypeEnum, String originalFileName) {
         LocalDate currentDate = LocalDate.now();
-        return uploadTypeEnum.getCode() + "/" + currentDate.getYear() + "/"
-                + String.format("%02d", currentDate.getMonthValue()) + "/"
-                + String.format("%02d", currentDate.getDayOfMonth()) + "/"
+        return uploadTypeEnum.getCode() + UploadConstants.PATH_SEPARATOR + currentDate.getYear()
+                + UploadConstants.PATH_SEPARATOR
+                + String.format("%02d", currentDate.getMonthValue()) + UploadConstants.PATH_SEPARATOR
+                + String.format("%02d", currentDate.getDayOfMonth()) + UploadConstants.PATH_SEPARATOR
                 + UUID.randomUUID().toString().replace("-", "") + "-" + originalFileName;
     }
 
     private String sanitizeFileName(String originalFilename) {
         if (originalFilename == null || originalFilename.isBlank()) {
-            return "upload.bin";
+            return UploadConstants.DEFAULT_UPLOAD_FILE_NAME;
         }
-        return Path.of(originalFilename).getFileName().toString().replace("..", "");
+        return Path.of(originalFilename).getFileName().toString()
+                .replace(UploadConstants.PARENT_PATH_TOKEN, "");
     }
 
     private String normalizeBaseUrl(String baseUrl) {
-        if (baseUrl.endsWith("/")) {
+        if (baseUrl.endsWith(UploadConstants.PATH_SEPARATOR)) {
             return baseUrl.substring(0, baseUrl.length() - 1);
         }
         return baseUrl;
