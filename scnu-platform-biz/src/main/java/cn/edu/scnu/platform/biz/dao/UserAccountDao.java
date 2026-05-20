@@ -33,4 +33,22 @@ public interface UserAccountDao {
      * @return 影响行数
      */
     int insert(UserAccountDO userAccountDO);
+
+    /**
+     * 增加发帖数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int increasePostCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
+
+    /**
+     * 减少发帖数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int decreasePostCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
 }

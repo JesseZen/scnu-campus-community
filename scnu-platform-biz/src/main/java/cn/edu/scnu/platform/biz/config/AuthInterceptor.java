@@ -11,6 +11,7 @@ import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
@@ -29,7 +30,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        if (isWhitelisted(request.getRequestURI())) {
+        if (isWhitelisted(request)) {
             return true;
         }
         String authorization = request.getHeader(AuthConstants.AUTHORIZATION_HEADER);
@@ -56,5 +57,10 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || requestUri.startsWith(AuthConstants.AUTH_REGISTER_PATH)
                 || requestUri.startsWith(AuthConstants.HEALTH_CHECK_PATH)
                 || requestUri.startsWith(UploadConstants.MEDIA_ACCESS_PATH);
+    }
+
+    private boolean isWhitelisted(HttpServletRequest request) {
+        return isWhitelisted(request.getRequestURI())
+                || (HttpMethod.GET.matches(request.getMethod()) && request.getRequestURI().startsWith("/api/posts"));
     }
 }

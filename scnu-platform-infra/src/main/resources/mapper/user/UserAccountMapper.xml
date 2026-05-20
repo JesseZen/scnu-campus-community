@@ -65,4 +65,18 @@
         )
     </insert>
 
+    <update id="increasePostCount">
+        UPDATE user_account
+        SET post_count = post_count + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="decreasePostCount">
+        UPDATE user_account
+        SET post_count = CASE WHEN post_count &gt; 0 THEN post_count - 1 ELSE 0 END,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
 </mapper>
