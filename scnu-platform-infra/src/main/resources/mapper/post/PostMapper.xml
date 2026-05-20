@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scnu.platform.biz.dao.PostDao">
+
+    <resultMap id="PostResultMap" type="cn.edu.scnu.platform.biz.model.dataobject.PostDO">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="category" column="category"/>
+        <result property="authorId" column="author_id"/>
+        <result property="authorName" column="author_name"/>
+        <result property="authorAvatar" column="author_avatar"/>
+        <result property="anonymous" column="anonymous"/>
+        <result property="anonymousName" column="anonymous_name"/>
+        <result property="anonymousAvatar" column="anonymous_avatar"/>
+        <result property="top" column="is_top"/>
+        <result property="essence" column="is_essence"/>
+        <result property="status" column="status"/>
+        <result property="commentCount" column="comment_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, title, content, category, author_id, author_name, author_avatar, anonymous, anonymous_name,
+        anonymous_avatar, is_top, is_essence, status, comment_count, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="cn.edu.scnu.platform.biz.model.dataobject.PostDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO post (
+            title,
+            content,
+            category,
+            author_id,
+            author_name,
+            author_avatar,
+            anonymous,
+            anonymous_name,
+            anonymous_avatar,
+            is_top,
+            is_essence,
+            status,
+            comment_count,
+            create_time,
+            update_time
+        ) VALUES (
+            #{title},
+            #{content},
+            #{category},
+            #{authorId},
+            #{authorName},
+            #{authorAvatar},
+            #{anonymous},
+            #{anonymousName},
+            #{anonymousAvatar},
+            #{top},
+            #{essence},
+            #{status},
+            #{commentCount},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <select id="findActiveById" resultMap="PostResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM post
+        WHERE id = #{id}
+          AND status = 'active'
+    </select>
+
+    <select id="findById" resultMap="PostResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM post
+        WHERE id = #{id}
+    </select>
+
+    <select id="list" parameterType="cn.edu.scnu.platform.biz.model.query.PostQuery" resultMap="PostResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM post
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="category != null">
+                AND category = #{category}
+            </if>
+            <if test="authorId != null">
+                AND author_id = #{authorId}
+            </if>
+            <if test="keyword != null">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY is_top DESC, create_time DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="count" parameterType="cn.edu.scnu.platform.biz.model.query.PostQuery" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM post
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="category != null">
+                AND category = #{category}
+            </if>
+            <if test="authorId != null">
+                AND author_id = #{authorId}
+            </if>
+            <if test="keyword != null">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <update id="updateTop">
+        UPDATE post
+        SET is_top = #{top},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND status = 'active'
+    </update>
+
+    <update id="updateEssence">
+        UPDATE post
+        SET is_essence = #{essence},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND status = 'active'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE post
+        SET status = #{status},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>
