@@ -74,12 +74,12 @@ public class PostServiceImpl implements PostService {
         postDO.setUpdateTime(now);
         List<String> images = normalizeImages(postCreateDTO.getImages());
         PostDO created = postManager.create(postDO, images);
-        List<PostImageDO> imageDOS = images.stream().map(imageUrl -> {
+        List<PostImageDO> imageDataObjects = images.stream().map(imageUrl -> {
             PostImageDO postImageDO = new PostImageDO();
             postImageDO.setImageUrl(imageUrl);
             return postImageDO;
         }).toList();
-        return postConvert.toPostVO(created, imageDOS);
+        return postConvert.toPostVO(created, imageDataObjects);
     }
 
     @Override

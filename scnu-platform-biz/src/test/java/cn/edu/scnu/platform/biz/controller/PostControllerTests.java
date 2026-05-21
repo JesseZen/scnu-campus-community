@@ -179,6 +179,25 @@ class PostControllerTests {
     }
 
     @Test
+    void anonymousPostShouldMaskPublicAuthorFieldsButKeepAuthorPermission() throws Exception {
+        String authorToken = registerAndExtractToken("2021002006", "真实作者", "student");
+        String postId = publishAndExtractId(authorToken, "Anonymous post", "Anonymous content", "social", true);
+
+        mockMvc.perform(get("/api/posts/{id}", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.anonymous").value(true))
+                .andExpect(jsonPath("$.data.authorName").value("匿名用户"))
+                .andExpect(jsonPath("$.data.anonymousName").value("匿名用户"))
+                .andExpect(jsonPath("$.data.authorAvatar").value(""))
+                .andExpect(jsonPath("$.data.authorId").isString());
+
+        mockMvc.perform(delete("/api/posts/{id}", postId)
+                        .header("Authorization", "Bearer " + authorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
     void publishShouldRejectInvalidCategoryTooManyImagesAndSensitiveContent() throws Exception {
         String token = registerAndExtractToken("2021002005", "敏感词用户", "student");
 
