@@ -115,4 +115,13 @@ class MigrationBaselineTests {
         assertNotNull(postCount);
         assertNotNull(postImageCount);
     }
+
+    @Test
+    void flywayShouldCreateCommentTables() {
+        Long commentCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_comment", Long.class);
+        Long commentImageCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM comment_image", Long.class);
+
+        assertNotNull(commentCount);
+        assertNotNull(commentImageCount);
+    }
 }
