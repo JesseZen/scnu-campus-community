@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scnu.platform.biz.dao.CommentImageDao">
+
+    <resultMap id="CommentImageResultMap" type="cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO">
+        <id property="id" column="id"/>
+        <result property="commentId" column="comment_id"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, comment_id, image_url, sort_order, create_time
+    </sql>
+
+    <insert id="insert" parameterType="cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO comment_image (
+            comment_id,
+            image_url,
+            sort_order,
+            create_time
+        ) VALUES (
+            #{commentId},
+            #{imageUrl},
+            #{sortOrder},
+            #{createTime}
+        )
+    </insert>
+
+    <select id="listByCommentId" resultMap="CommentImageResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM comment_image
+        WHERE comment_id = #{commentId}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+</mapper>

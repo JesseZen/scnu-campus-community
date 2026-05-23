@@ -118,6 +118,20 @@
         </where>
     </select>
 
+    <update id="increaseCommentCount">
+        UPDATE post
+        SET comment_count = comment_count + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="decreaseCommentCount">
+        UPDATE post
+        SET comment_count = CASE WHEN comment_count &gt; 0 THEN comment_count - 1 ELSE 0 END,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
     <update id="updateTop">
         UPDATE post
         SET is_top = #{top},

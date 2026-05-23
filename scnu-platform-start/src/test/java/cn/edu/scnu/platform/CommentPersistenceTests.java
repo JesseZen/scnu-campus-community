@@ -1,0 +1,141 @@
+package cn.edu.scnu.platform;
+
+import cn.edu.scnu.platform.biz.dao.CommentImageDao;
+import cn.edu.scnu.platform.biz.dao.PostCommentDao;
+import cn.edu.scnu.platform.biz.dao.PostDao;
+import cn.edu.scnu.platform.biz.dao.UserAccountDao;
+import cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO;
+import cn.edu.scnu.platform.biz.model.dataobject.PostCommentDO;
+import cn.edu.scnu.platform.biz.model.dataobject.PostDO;
+import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
+import cn.edu.scnu.platform.biz.model.enums.PostCategoryEnum;
+import cn.edu.scnu.platform.biz.model.enums.PostStatusEnum;
+import cn.edu.scnu.platform.biz.model.enums.UserIdentityEnum;
+import cn.edu.scnu.platform.common.constant.CommentConstants;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+/**
+ * 评论持久化集成测试。
+ *
+ * @author Jesse Zen
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+@Sql(statements = {
+        "DELETE FROM comment_image",
+        "DELETE FROM post_comment",
+        "DELETE FROM post_image",
+        "DELETE FROM post",
+        "DELETE FROM user_account"
+}, executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+class CommentPersistenceTests {
+
+    @Autowired
+    private UserAccountDao userAccountDao;
+
+    @Autowired
+    private PostDao postDao;
+
+    @Autowired
+    private PostCommentDao postCommentDao;
+
+    @Autowired
+    private CommentImageDao commentImageDao;
+
+    @Test
+    void createCommentShouldPersistImagesAndIncreaseCounters() {
+        UserAccountDO author = createAuthor("2026003001", "Comment Author", UserIdentityEnum.STUDENT.getCode());
+        userAccountDao.insert(author);
+        PostDO postDO = createPost(author);
+        postDao.insert(postDO);
+
+        LocalDateTime now = LocalDateTime.of(2026, 6, 18, 10, 0, 0);
+        PostCommentDO commentDO = new PostCommentDO();
+        commentDO.setPostId(postDO.getId());
+        commentDO.setParentId(CommentConstants.ROOT_PARENT_ID);
+        commentDO.setContent("First comment");
+        commentDO.setAuthorId(author.getId());
+        commentDO.setAuthorName(author.getName());
+        commentDO.setAuthorAvatar(author.getAvatar());
+        commentDO.setAnonymous(Boolean.FALSE);
+        commentDO.setAnonymousName(CommentConstants.ANONYMOUS_NAME);
+        commentDO.setAnonymousAvatar(CommentConstants.ANONYMOUS_AVATAR);
+        commentDO.setStatus(CommentConstants.STATUS_ACTIVE);
+        commentDO.setCreateTime(now);
+        commentDO.setUpdateTime(now);
+        int inserted = postCommentDao.insert(commentDO);
+
+        CommentImageDO commentImageDO = new CommentImageDO();
+        commentImageDO.setCommentId(commentDO.getId());
+        commentImageDO.setImageUrl("/api/uploads/comment/demo.png");
+        commentImageDO.setSortOrder(0);
+        commentImageDO.setCreateTime(now);
+        int imageInserted = commentImageDao.insert(commentImageDO);
+
+        postDao.increaseCommentCount(postDO.getId(), now);
+        userAccountDao.increaseCommentCount(author.getId(), now);
+
+        PostCommentDO savedComment = postCommentDao.findActiveById(commentDO.getId());
+        List<CommentImageDO> savedImages = commentImageDao.listByCommentId(commentDO.getId());
+        PostDO savedPost = postDao.findActiveById(postDO.getId());
+        UserAccountDO savedAuthor = userAccountDao.findById(author.getId());
+
+        assertEquals(1, inserted);
+        assertEquals(1, imageInserted);
+        assertNotNull(commentDO.getId());
+        assertNotNull(savedComment);
+        assertEquals("First comment", savedComment.getContent());
+        assertEquals(1, savedImages.size());
+        assertEquals("/api/uploads/comment/demo.png", savedImages.get(0).getImageUrl());
+        assertEquals(1L, savedPost.getCommentCount());
+        assertEquals(1L, savedAuthor.getCommentCount());
+    }
+
+    private UserAccountDO createAuthor(String studentId, String name, String identity) {
+        UserAccountDO userAccountDO = new UserAccountDO();
+        userAccountDO.setStudentId(studentId);
+        userAccountDO.setName(name);
+        userAccountDO.setPhone("13800138011");
+        userAccountDO.setIdentity(identity);
+        userAccountDO.setPasswordHash("hashed-password");
+        userAccountDO.setAvatar("/avatar-comment.png");
+        userAccountDO.setPostCount(0L);
+        userAccountDO.setCommentCount(0L);
+        userAccountDO.setStatus("enabled");
+        LocalDateTime now = LocalDateTime.of(2026, 6, 18, 9, 0, 0);
+        userAccountDO.setCreateTime(now);
+        userAccountDO.setUpdateTime(now);
+        return userAccountDO;
+    }
+
+    private PostDO createPost(UserAccountDO author) {
+        PostDO postDO = new PostDO();
+        postDO.setTitle("Comment target");
+        postDO.setContent("Comment target content");
+        postDO.setCategory(PostCategoryEnum.SOCIAL.getCode());
+        postDO.setAuthorId(author.getId());
+        postDO.setAuthorName(author.getName());
+        postDO.setAuthorAvatar(author.getAvatar());
+        postDO.setAnonymous(Boolean.FALSE);
+        postDO.setAnonymousName("匿名用户");
+        postDO.setAnonymousAvatar("");
+        postDO.setTop(Boolean.FALSE);
+        postDO.setEssence(Boolean.FALSE);
+        postDO.setStatus(PostStatusEnum.ACTIVE.getCode());
+        postDO.setCommentCount(0L);
+        LocalDateTime now = LocalDateTime.of(2026, 6, 18, 9, 30, 0);
+        postDO.setCreateTime(now);
+        postDO.setUpdateTime(now);
+        return postDO;
+    }
+}

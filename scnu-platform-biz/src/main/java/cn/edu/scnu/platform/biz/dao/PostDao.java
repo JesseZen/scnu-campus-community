@@ -55,6 +55,24 @@ public interface PostDao {
     Long count(PostQuery postQuery);
 
     /**
+     * 增加评论数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int increaseCommentCount(@Param("id") Long id, @Param("updateTime") LocalDateTime updateTime);
+
+    /**
+     * 减少评论数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int decreaseCommentCount(@Param("id") Long id, @Param("updateTime") LocalDateTime updateTime);
+
+    /**
      * 更新置顶状态。
      *
      * @param id 主键

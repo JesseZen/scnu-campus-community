@@ -79,4 +79,18 @@
         WHERE id = #{id}
     </update>
 
+    <update id="increaseCommentCount">
+        UPDATE user_account
+        SET comment_count = comment_count + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="decreaseCommentCount">
+        UPDATE user_account
+        SET comment_count = CASE WHEN comment_count &gt; 0 THEN comment_count - 1 ELSE 0 END,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
 </mapper>

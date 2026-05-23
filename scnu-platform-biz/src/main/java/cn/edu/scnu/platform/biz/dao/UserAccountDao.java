@@ -51,4 +51,22 @@ public interface UserAccountDao {
      * @return 影响行数
      */
     int decreasePostCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
+
+    /**
+     * 增加评论数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int increaseCommentCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
+
+    /**
+     * 减少评论数。
+     *
+     * @param id 主键
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int decreaseCommentCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
 }
