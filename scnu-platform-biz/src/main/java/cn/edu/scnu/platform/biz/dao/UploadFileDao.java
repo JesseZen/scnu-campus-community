@@ -33,4 +33,12 @@ public interface UploadFileDao {
      * @return 上传文件记录
      */
     UploadFileDO findByStorageKey(@Param("storageKey") String storageKey);
+
+    /**
+     * 按存储键删除上传文件记录。
+     *
+     * @param storageKey 存储键
+     * @return 影响行数
+     */
+    Integer deleteByStorageKey(@Param("storageKey") String storageKey);
 }

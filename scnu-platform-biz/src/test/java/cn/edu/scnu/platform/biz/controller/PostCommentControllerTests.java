@@ -7,6 +7,7 @@ import cn.edu.scnu.platform.biz.convert.CommentConvert;
 import cn.edu.scnu.platform.biz.convert.PostConvert;
 import cn.edu.scnu.platform.biz.convert.SystemConvert;
 import cn.edu.scnu.platform.biz.convert.UserAccountConvert;
+import cn.edu.scnu.platform.biz.dao.CommentImageDao;
 import cn.edu.scnu.platform.biz.handler.GlobalExceptionHandler;
 import cn.edu.scnu.platform.biz.manager.CommentActivityPublisher;
 import cn.edu.scnu.platform.biz.manager.impl.AuthManagerImpl;
@@ -50,6 +51,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -106,6 +108,9 @@ class PostCommentControllerTests {
 
     @SpyBean(reset = MockReset.AFTER)
     private CommentActivityPublisher commentActivityPublisher;
+
+    @SpyBean(reset = MockReset.AFTER)
+    private CommentImageDao commentImageDao;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -225,6 +230,26 @@ class PostCommentControllerTests {
         verify(commentActivityPublisher, atLeastOnce()).publish(any());
     }
 
+    @Test
+    void publishShouldCleanupStoredFilesWhenCommentPersistenceFails() throws Exception {
+        String token = registerAndExtractToken("2021003007", "清理用户", "student");
+        String postId = publishPostAndExtractId(token, "Cleanup post", "Cleanup target content", false);
+        doThrow(new RuntimeException("mock comment image failure")).when(commentImageDao).insert(any());
+
+        mockMvc.perform(multipart("/api/posts/{postId}/comments", postId)
+                        .file(new MockMultipartFile("images", "demo.png", "image/png", pngBytes()))
+                        .param("content", "Cleanup comment")
+                        .param("anonymous", "false")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.errorCode").value("B0001"));
+
+        long fileCount = countStoredFiles();
+        if (fileCount != 0L) {
+            throw new AssertionError("Expected stored files to be cleaned up, actual count: " + fileCount);
+        }
+    }
+
     private String registerAndExtractToken(String studentId, String name, String identity) throws Exception {
         String response = mockMvc.perform(post("/api/auth/register")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
@@ -320,6 +345,15 @@ class PostCommentControllerTests {
                         throw new IllegalStateException("Failed to clean upload root: " + path, exception);
                     }
                 });
+    }
+
+    private long countStoredFiles() throws Exception {
+        if (!Files.exists(UPLOAD_ROOT)) {
+            return 0L;
+        }
+        return Files.walk(UPLOAD_ROOT)
+                .filter(Files::isRegularFile)
+                .count();
     }
 
     @SpringBootConfiguration

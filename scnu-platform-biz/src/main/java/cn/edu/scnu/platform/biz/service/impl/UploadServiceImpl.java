@@ -21,6 +21,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
@@ -75,6 +76,25 @@ public class UploadServiceImpl implements UploadService {
             urls.add(uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile));
         }
         return urls;
+    }
+
+    @Override
+    public void cleanupStoredImages(List<String> urls) {
+        if (urls == null) {
+            return;
+        }
+        for (String url : urls) {
+            String storageKey = normalizeStorageKey(url);
+            if (!StringUtils.hasText(storageKey)) {
+                continue;
+            }
+            try {
+                uploadFileDao.deleteByStorageKey(storageKey);
+                Files.deleteIfExists(Path.of(uploadProperties.getLocalDirectory(), storageKey));
+            } catch (IOException exception) {
+                // best-effort cleanup
+            }
+        }
     }
 
     @Override
@@ -154,9 +174,14 @@ public class UploadServiceImpl implements UploadService {
         if (storageKey == null) {
             return "";
         }
-        String normalized = storageKey.startsWith(UploadConstants.PATH_SEPARATOR)
-                ? storageKey.substring(1)
-                : storageKey;
+        String normalized = storageKey;
+        int mediaPathIndex = normalized.indexOf(UploadConstants.MEDIA_ACCESS_PATH);
+        if (mediaPathIndex >= 0) {
+            normalized = normalized.substring(mediaPathIndex);
+        }
+        normalized = normalized.startsWith(UploadConstants.PATH_SEPARATOR)
+                ? normalized.substring(1)
+                : normalized;
         String mediaPrefix = UploadConstants.MEDIA_ACCESS_PATH.startsWith(UploadConstants.PATH_SEPARATOR)
                 ? UploadConstants.MEDIA_ACCESS_PATH.substring(1)
                 : UploadConstants.MEDIA_ACCESS_PATH;

@@ -62,4 +62,9 @@
         )
     </insert>
 
+    <delete id="deleteByStorageKey">
+        DELETE FROM upload_file
+        WHERE storage_key = #{storageKey}
+    </delete>
+
 </mapper>

@@ -35,6 +35,13 @@ public interface UploadService {
             cn.edu.scnu.platform.biz.model.enums.UploadTypeEnum uploadTypeEnum, List<MultipartFile> multipartFiles);
 
     /**
+     * best-effort 清理已存储图片。
+     *
+     * @param urls 已存储图片 URL
+     */
+    void cleanupStoredImages(List<String> urls);
+
+    /**
      * 读取已上传文件。
      *
      * @param storageKey 存储键

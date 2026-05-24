@@ -62,8 +62,13 @@ public class PostCommentServiceImpl implements PostCommentService {
         UserAccountDO author = requireCurrentUserAccount(currentUserInfoDTO.getId());
         CommentCreateDTO commentCreateDTO = buildCreateDTO(content, anonymous);
         List<String> imageUrls = storeImages(currentUserInfoDTO, normalizeFiles(images));
-        PostCommentDO created = postCommentManager.create(postDO, author, commentCreateDTO, imageUrls);
-        return toCommentVO(created);
+        try {
+            PostCommentDO created = postCommentManager.create(postDO, author, commentCreateDTO, imageUrls);
+            return toCommentVO(created);
+        } catch (RuntimeException exception) {
+            uploadService.cleanupStoredImages(imageUrls);
+            throw exception;
+        }
     }
 
     @Override
@@ -74,8 +79,13 @@ public class PostCommentServiceImpl implements PostCommentService {
         PostCommentDO targetComment = requireReplyTarget(postId, commentId);
         CommentCreateDTO commentCreateDTO = buildCreateDTO(content, anonymous);
         List<String> imageUrls = storeImages(currentUserInfoDTO, normalizeFiles(images));
-        PostCommentDO created = postCommentManager.reply(postDO, author, targetComment, commentCreateDTO, imageUrls);
-        return toCommentVO(created);
+        try {
+            PostCommentDO created = postCommentManager.reply(postDO, author, targetComment, commentCreateDTO, imageUrls);
+            return toCommentVO(created);
+        } catch (RuntimeException exception) {
+            uploadService.cleanupStoredImages(imageUrls);
+            throw exception;
+        }
     }
 
     @Override
