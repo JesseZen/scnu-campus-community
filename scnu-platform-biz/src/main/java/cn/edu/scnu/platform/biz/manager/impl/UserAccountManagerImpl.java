@@ -6,6 +6,8 @@ import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 /**
  * 用户账号域管理器实现。
  *
@@ -35,5 +37,17 @@ public class UserAccountManagerImpl implements UserAccountManager {
     public UserAccountDO create(UserAccountDO userAccountDO) {
         userAccountDao.insert(userAccountDO);
         return userAccountDO;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void increaseCommentCount(Long id) {
+        userAccountDao.increaseCommentCount(id, LocalDateTime.now());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void decreaseCommentCount(Long id) {
+        userAccountDao.decreaseCommentCount(id, LocalDateTime.now());
     }
 }

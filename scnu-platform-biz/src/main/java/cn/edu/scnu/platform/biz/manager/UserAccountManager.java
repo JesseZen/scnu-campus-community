@@ -32,4 +32,18 @@ public interface UserAccountManager {
      * @return 创建后的账号
      */
     UserAccountDO create(UserAccountDO userAccountDO);
+
+    /**
+     * 增加评论数。
+     *
+     * @param id 主键
+     */
+    void increaseCommentCount(Long id);
+
+    /**
+     * 减少评论数。
+     *
+     * @param id 主键
+     */
+    void decreaseCommentCount(Long id);
 }
