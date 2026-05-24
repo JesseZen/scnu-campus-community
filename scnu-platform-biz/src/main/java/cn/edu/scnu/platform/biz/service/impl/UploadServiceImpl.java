@@ -23,6 +23,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 上传服务实现。
  *
@@ -58,6 +61,20 @@ public class UploadServiceImpl implements UploadService {
         }
         String url = uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile);
         return new UploadImageVO(url);
+    }
+
+    @Override
+    public List<String> storeImages(CurrentUserInfoDTO currentUserInfoDTO, UploadTypeEnum uploadTypeEnum,
+            List<MultipartFile> multipartFiles) {
+        if (multipartFiles == null) {
+            return List.of();
+        }
+        List<String> urls = new ArrayList<>();
+        for (MultipartFile multipartFile : multipartFiles) {
+            validateFile(multipartFile);
+            urls.add(uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile));
+        }
+        return urls;
     }
 
     @Override

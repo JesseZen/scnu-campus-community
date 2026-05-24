@@ -4,10 +4,12 @@ import cn.edu.scnu.platform.biz.dao.CommentImageDao;
 import cn.edu.scnu.platform.biz.dao.PostCommentDao;
 import cn.edu.scnu.platform.biz.dao.PostDao;
 import cn.edu.scnu.platform.biz.dao.UserAccountDao;
+import cn.edu.scnu.platform.biz.manager.PostCommentManager;
 import cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostCommentDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostDO;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
+import cn.edu.scnu.platform.biz.model.dto.CommentCreateDTO;
 import cn.edu.scnu.platform.biz.model.enums.PostCategoryEnum;
 import cn.edu.scnu.platform.biz.model.enums.PostStatusEnum;
 import cn.edu.scnu.platform.biz.model.enums.UserIdentityEnum;
@@ -15,6 +17,8 @@ import cn.edu.scnu.platform.common.constant.CommentConstants;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockReset;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -23,6 +27,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 
 /**
  * 评论持久化集成测试。
@@ -51,6 +59,12 @@ class CommentPersistenceTests {
 
     @Autowired
     private CommentImageDao commentImageDao;
+
+    @Autowired
+    private PostCommentManager postCommentManager;
+
+    @SpyBean(reset = MockReset.AFTER)
+    private CommentImageDao spyCommentImageDao;
 
     @Test
     void createCommentShouldPersistImagesAndIncreaseCounters() {
@@ -99,6 +113,42 @@ class CommentPersistenceTests {
         assertEquals("/api/uploads/comment/demo.png", savedImages.get(0).getImageUrl());
         assertEquals(1L, savedPost.getCommentCount());
         assertEquals(1L, savedAuthor.getCommentCount());
+    }
+
+    @Test
+    void createCommentShouldRollbackWhenImageAssociationFails() {
+        UserAccountDO author = createAuthor("2026003002", "Rollback Author", UserIdentityEnum.STUDENT.getCode());
+        userAccountDao.insert(author);
+        PostDO postDO = createPost(author);
+        postDao.insert(postDO);
+        doThrow(new RuntimeException("mock comment image failure")).when(spyCommentImageDao).insert(any());
+
+        CommentCreateDTO commentCreateDTO = new CommentCreateDTO();
+        commentCreateDTO.setContent("Rollback comment");
+        commentCreateDTO.setAnonymous(Boolean.FALSE);
+
+        assertThrows(RuntimeException.class, () -> postCommentManager.create(postDO, author, commentCreateDTO,
+                List.of("http://localhost:8080/api/uploads/comment/demo.png")));
+
+        Long total = postCommentDao.count(buildCommentQuery(postDO.getId()));
+        PostDO savedPost = postDao.findActiveById(postDO.getId());
+        UserAccountDO savedAuthor = userAccountDao.findById(author.getId());
+
+        assertEquals(0L, total);
+        assertEquals(0L, savedPost.getCommentCount());
+        assertEquals(0L, savedAuthor.getCommentCount());
+        assertNull(postCommentDao.findActiveById(1L));
+    }
+
+    private cn.edu.scnu.platform.biz.model.query.CommentQuery buildCommentQuery(Long postId) {
+        cn.edu.scnu.platform.biz.model.query.CommentQuery commentQuery =
+                new cn.edu.scnu.platform.biz.model.query.CommentQuery();
+        commentQuery.setPostId(postId);
+        commentQuery.setStatus(CommentConstants.STATUS_ACTIVE);
+        commentQuery.setPage(1);
+        commentQuery.setPageSize(10);
+        commentQuery.setOffset(0);
+        return commentQuery;
     }
 
     private UserAccountDO createAuthor(String studentId, String name, String identity) {
