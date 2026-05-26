@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scnu.platform.biz.dao.UserNotificationDao">
+
+    <resultMap id="UserNotificationResultMap" type="cn.edu.scnu.platform.biz.model.dataobject.UserNotificationDO">
+        <id property="id" column="id"/>
+        <result property="recipientUserId" column="recipient_user_id"/>
+        <result property="actorUserId" column="actor_user_id"/>
+        <result property="type" column="type"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="postId" column="post_id"/>
+        <result property="read" column="is_read"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, recipient_user_id, actor_user_id, type, title, content, post_id, is_read, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="cn.edu.scnu.platform.biz.model.dataobject.UserNotificationDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_notification (
+            recipient_user_id,
+            actor_user_id,
+            type,
+            title,
+            content,
+            post_id,
+            is_read,
+            create_time,
+            update_time
+        ) VALUES (
+            #{recipientUserId},
+            #{actorUserId},
+            #{type},
+            #{title},
+            #{content},
+            #{postId},
+            #{read},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <select id="findById" resultMap="UserNotificationResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM user_notification
+        WHERE id = #{id}
+    </select>
+
+    <select id="list" parameterType="cn.edu.scnu.platform.biz.model.query.NotificationQuery"
+            resultMap="UserNotificationResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM user_notification
+        <where>
+            <if test="recipientUserId != null">
+                AND recipient_user_id = #{recipientUserId}
+            </if>
+            <if test="read != null">
+                AND is_read = #{read}
+            </if>
+        </where>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="count" parameterType="cn.edu.scnu.platform.biz.model.query.NotificationQuery"
+            resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM user_notification
+        <where>
+            <if test="recipientUserId != null">
+                AND recipient_user_id = #{recipientUserId}
+            </if>
+            <if test="read != null">
+                AND is_read = #{read}
+            </if>
+        </where>
+    </select>
+
+    <select id="countUnreadByRecipientUserId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM user_notification
+        WHERE recipient_user_id = #{recipientUserId}
+          AND is_read = FALSE
+    </select>
+
+    <update id="markRead">
+        UPDATE user_notification
+        SET is_read = TRUE,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="markAllReadByRecipientUserId">
+        UPDATE user_notification
+        SET is_read = TRUE,
+            update_time = #{updateTime}
+        WHERE recipient_user_id = #{recipientUserId}
+          AND is_read = FALSE
+    </update>
+
+</mapper>
