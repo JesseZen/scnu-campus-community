@@ -124,4 +124,11 @@ class MigrationBaselineTests {
         assertNotNull(commentCount);
         assertNotNull(commentImageCount);
     }
+
+    @Test
+    void flywayShouldCreateNotificationTable() {
+        Long notificationCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_notification", Long.class);
+
+        assertNotNull(notificationCount);
+    }
 }
