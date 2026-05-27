@@ -17,6 +17,7 @@ import cn.edu.scnu.platform.biz.manager.impl.PostManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.SystemManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.UploadManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.UserNotificationManagerImpl;
 import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostCommentServiceImpl;
@@ -91,6 +92,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 )
 @AutoConfigureMockMvc
 @Sql(statements = {
+        "DELETE FROM user_notification",
         "DELETE FROM comment_image",
         "DELETE FROM post_comment",
         "DELETE FROM post_image",
@@ -374,6 +376,7 @@ class PostCommentControllerTests {
             UserAccountManagerImpl.class,
             AuthManagerImpl.class,
             NoopCommentActivityPublisher.class,
+            UserNotificationManagerImpl.class,
             PostManagerImpl.class,
             PostCommentManagerImpl.class,
             UploadManagerImpl.class,
