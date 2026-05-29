@@ -42,4 +42,14 @@ public class UserAccountConvert {
         currentUserInfoDTO.setIdentity(userAccountDO.getIdentity());
         return currentUserInfoDTO;
     }
+
+    public UserInfoVO toPublicUserInfoVO(UserAccountDO userAccountDO) {
+        UserInfoVO userInfoVO = toUserInfoVO(userAccountDO);
+        if (userInfoVO == null) {
+            return null;
+        }
+        userInfoVO.setStudentId(null);
+        userInfoVO.setPhone(null);
+        return userInfoVO;
+    }
 }

@@ -50,4 +50,10 @@ public class UserAccountManagerImpl implements UserAccountManager {
     public void decreaseCommentCount(Long id) {
         userAccountDao.decreaseCommentCount(id, LocalDateTime.now());
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateProfile(Long id, String phone, String avatar) {
+        userAccountDao.updateProfile(id, phone, avatar, LocalDateTime.now());
+    }
 }

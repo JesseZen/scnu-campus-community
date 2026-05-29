@@ -69,4 +69,16 @@ public interface UserAccountDao {
      * @return 影响行数
      */
     int decreaseCommentCount(@Param("id") Long id, @Param("updateTime") java.time.LocalDateTime updateTime);
+
+    /**
+     * 更新用户资料。
+     *
+     * @param id 主键
+     * @param phone 手机号
+     * @param avatar 头像
+     * @param updateTime 更新时间
+     * @return 影响行数
+     */
+    int updateProfile(@Param("id") Long id, @Param("phone") String phone,
+            @Param("avatar") String avatar, @Param("updateTime") java.time.LocalDateTime updateTime);
 }

@@ -21,6 +21,7 @@ import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostCommentServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserNotificationServiceImpl;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
@@ -271,6 +272,7 @@ class UserNotificationControllerTests {
             AuthServiceImpl.class,
             PostServiceImpl.class,
             PostCommentServiceImpl.class,
+            UserProfileServiceImpl.class,
             UserNotificationServiceImpl.class,
             UploadServiceImpl.class,
             UserAccountManagerImpl.class,

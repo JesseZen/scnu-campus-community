@@ -93,4 +93,12 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateProfile">
+        UPDATE user_account
+        SET phone = #{phone},
+            avatar = #{avatar},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
 </mapper>

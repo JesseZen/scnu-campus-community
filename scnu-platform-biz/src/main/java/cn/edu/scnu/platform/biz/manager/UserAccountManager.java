@@ -46,4 +46,13 @@ public interface UserAccountManager {
      * @param id 主键
      */
     void decreaseCommentCount(Long id);
+
+    /**
+     * 更新用户资料。
+     *
+     * @param id 主键
+     * @param phone 手机号
+     * @param avatar 头像
+     */
+    void updateProfile(Long id, String phone, String avatar);
 }

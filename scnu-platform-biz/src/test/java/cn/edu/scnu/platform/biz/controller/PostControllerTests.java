@@ -14,6 +14,7 @@ import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
 import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.infra.config.MybatisConfig;
@@ -320,6 +321,7 @@ class PostControllerTests {
             PostController.class,
             AuthServiceImpl.class,
             PostServiceImpl.class,
+            UserProfileServiceImpl.class,
             UserAccountManagerImpl.class,
             AuthManagerImpl.class,
             PostManagerImpl.class,

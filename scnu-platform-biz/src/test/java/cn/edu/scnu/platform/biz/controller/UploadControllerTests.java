@@ -42,6 +42,7 @@ import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
 import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
@@ -299,6 +300,7 @@ class UploadControllerTests {
             UploadController.class,
             UploadMediaController.class,
             AuthServiceImpl.class,
+            UserProfileServiceImpl.class,
             UploadServiceImpl.class,
             UserAccountManagerImpl.class,
             AuthManagerImpl.class,
