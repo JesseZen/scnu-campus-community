@@ -219,6 +219,33 @@ class PostCommentControllerTests {
     }
 
     @Test
+    void publishShouldRejectBlankContent() throws Exception {
+        String token = registerAndExtractToken("2021003008", "空白用户", "student");
+        String postId = publishPostAndExtractId(token, "Blank post", "Blank target content", false);
+
+        mockMvc.perform(multipart("/api/posts/{postId}/comments", postId)
+                        .param("content", "   ")
+                        .param("anonymous", "false")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0424"));
+    }
+
+    @Test
+    void replyShouldRejectOverlongContent() throws Exception {
+        String token = registerAndExtractToken("2021003009", "超长用户", "student");
+        String postId = publishPostAndExtractId(token, "Long reply post", "Long reply target content", false);
+        String commentId = publishCommentAndExtractId(token, postId, "Root for long reply", false);
+
+        mockMvc.perform(multipart("/api/posts/{postId}/comments/{commentId}/reply", postId, commentId)
+                        .param("content", "评".repeat(501))
+                        .param("anonymous", "false")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0424"));
+    }
+
+    @Test
     void publishAndReplyShouldInvokeNotificationSeam() throws Exception {
         String token = registerAndExtractToken("2021003006", "通知用户", "student");
         String postId = publishPostAndExtractId(token, "Notify post", "Notify content", false);
