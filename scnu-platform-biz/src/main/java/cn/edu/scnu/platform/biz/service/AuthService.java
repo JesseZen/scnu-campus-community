@@ -29,6 +29,11 @@ public interface AuthService {
     AuthTokenVO login(AuthLoginDTO authLoginDTO);
 
     /**
+     * 用户登出。
+     */
+    void logout();
+
+    /**
      * 获取当前登录用户。
      *
      * @return 当前用户信息

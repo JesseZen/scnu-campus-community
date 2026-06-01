@@ -124,6 +124,24 @@ class AuthControllerTests {
                 .andExpect(jsonPath("$.data.phone").value("13800138000"));
     }
 
+    @Test
+    void logoutShouldReturnSuccessWhenBearerTokenIsValid() throws Exception {
+        String token = registerAndExtractToken();
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void logoutShouldRejectMissingToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0301"));
+    }
+
     private void registerDefaultAccount() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -73,6 +73,14 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public void logout() {
+        CurrentUserInfoDTO currentUserInfoDTO = AuthContextHolder.getCurrentUser();
+        if (currentUserInfoDTO == null || currentUserInfoDTO.getId() == null) {
+            throw new AuthException(ResultCode.UNAUTHORIZED);
+        }
+    }
+
+    @Override
     public UserInfoVO getCurrentUser() {
         CurrentUserInfoDTO currentUserInfoDTO = AuthContextHolder.getCurrentUser();
         if (currentUserInfoDTO == null || currentUserInfoDTO.getId() == null) {

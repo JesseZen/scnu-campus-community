@@ -35,4 +35,10 @@ public class AuthController extends BaseController {
     public ApiResponse<AuthTokenVO> login(@Valid @RequestBody AuthLoginDTO authLoginDTO) {
         return success(authService.login(authLoginDTO));
     }
+
+    @PostMapping("/logout")
+    public ApiResponse<Void> logout() {
+        authService.logout();
+        return success(null);
+    }
 }
