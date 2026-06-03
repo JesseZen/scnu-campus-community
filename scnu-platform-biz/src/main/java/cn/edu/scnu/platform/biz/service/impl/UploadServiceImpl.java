@@ -56,10 +56,7 @@ public class UploadServiceImpl implements UploadService {
     public UploadImageVO uploadImage(MultipartFile multipartFile, String type) {
         CurrentUserInfoDTO currentUserInfoDTO = AuthContextHolder.getCurrentUser();
         validateFile(multipartFile);
-        UploadTypeEnum uploadTypeEnum = UploadTypeEnum.fromCode(type);
-        if (uploadTypeEnum == null) {
-            uploadTypeEnum = UploadTypeEnum.POST;
-        }
+        UploadTypeEnum uploadTypeEnum = resolveUploadType(type);
         String url = uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile);
         return new UploadImageVO(url);
     }
@@ -109,6 +106,17 @@ public class UploadServiceImpl implements UploadService {
             throw new BusinessException(ResultCode.NOT_FOUND, "文件不存在");
         }
         return ResponseEntity.ok(new FileSystemResource(path));
+    }
+
+    private UploadTypeEnum resolveUploadType(String type) {
+        if (!StringUtils.hasText(type)) {
+            return UploadTypeEnum.POST;
+        }
+        UploadTypeEnum uploadTypeEnum = UploadTypeEnum.fromCode(type);
+        if (uploadTypeEnum == null) {
+            throw new BusinessException(ResultCode.PARAM_INVALID, "type:unsupported upload type");
+        }
+        return uploadTypeEnum;
     }
 
     private void validateFile(MultipartFile multipartFile) {

@@ -143,6 +143,28 @@ class UploadControllerTests {
     }
 
     @Test
+    void uploadShouldDefaultTypeToPostWhenTypeBlank() throws Exception {
+        String token = registerAndExtractToken();
+        mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "demo.png", "image/png", pngBytes()))
+                        .param("type", "   ")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.url", startsWith("http://localhost:8080/api/uploads/post/")));
+    }
+
+    @Test
+    void uploadShouldRejectUnsupportedType() throws Exception {
+        String token = registerAndExtractToken();
+        mockMvc.perform(multipart("/api/upload/image")
+                        .file(new MockMultipartFile("file", "demo.png", "image/png", pngBytes()))
+                        .param("type", "profile")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0421"));
+    }
+
+    @Test
     void uploadShouldAcceptDetectedImageEvenWhenDeclaredContentTypeIsWrong() throws Exception {
         String token = registerAndExtractToken();
         mockMvc.perform(multipart("/api/upload/image")
