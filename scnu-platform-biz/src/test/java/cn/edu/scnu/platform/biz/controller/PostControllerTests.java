@@ -10,14 +10,19 @@ import cn.edu.scnu.platform.biz.handler.GlobalExceptionHandler;
 import cn.edu.scnu.platform.biz.manager.impl.AuthManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.PostManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.SystemManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.UploadManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
 import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
+import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
+import cn.edu.scnu.platform.common.config.properties.UploadProperties;
 import cn.edu.scnu.platform.infra.config.MybatisConfig;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -27,12 +32,18 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,6 +70,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "scnu.jwt.secret=change-this-in-real-env-change-this-secret",
                 "scnu.jwt.issuer=scnu-platform-test",
                 "scnu.jwt.expiration-minutes=120",
+                "scnu.upload.public-base-url=http://localhost:8080",
+                "scnu.upload.storage-mode=local",
+                "scnu.upload.max-file-size=5242880",
+                "scnu.upload.local-directory=${java.io.tmpdir}/scnu-platform-test/posts",
                 "spring.data.redis.host=localhost",
                 "spring.data.redis.port=6379"
         }
@@ -67,12 +82,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Sql(statements = {
         "DELETE FROM post_image",
         "DELETE FROM post",
+        "DELETE FROM upload_file",
         "DELETE FROM user_account"
 }, executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class PostControllerTests {
 
+    private static final Path UPLOAD_ROOT = Path.of(System.getProperty("java.io.tmpdir"),
+            "scnu-platform-test", "posts");
+
     @Autowired
     private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        deleteUploadRoot();
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        deleteUploadRoot();
+    }
 
     @Test
     void publishShouldReturnPostPayloadAndIncrementAuthorCounter() throws Exception {
@@ -98,6 +127,29 @@ class PostControllerTests {
                 .andExpect(jsonPath("$.data.authorName").value("张三"))
                 .andExpect(jsonPath("$.data.isTop").value(false))
                 .andExpect(jsonPath("$.data.isEssence").value(false));
+
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.postCount").value(1));
+    }
+
+    @Test
+    void publishMultipartShouldStoreImageAndReturnPostPayload() throws Exception {
+        String token = registerAndExtractToken("2021002010", "图片作者", "student");
+
+        mockMvc.perform(multipart("/api/posts")
+                        .file(new MockMultipartFile("images", "demo.png", "image/png", pngBytes()))
+                        .param("title", "Multipart post")
+                        .param("content", "Multipart post content")
+                        .param("category", "social")
+                        .param("anonymous", "false")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.title").value("Multipart post"))
+                .andExpect(jsonPath("$.data.images[0]").isString())
+                .andExpect(jsonPath("$.data.authorName").value("图片作者"));
 
         mockMvc.perform(get("/api/users/me")
                         .header("Authorization", "Bearer " + token))
@@ -265,6 +317,30 @@ class PostControllerTests {
                 .andExpect(jsonPath("$.errorCode").value("A0301"));
     }
 
+    @Test
+    void publishMultipartShouldRejectTooManyImages() throws Exception {
+        String token = registerAndExtractToken("2021002011", "多图作者", "student");
+
+        mockMvc.perform(multipart("/api/posts")
+                        .file(new MockMultipartFile("images", "1.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "2.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "3.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "4.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "5.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "6.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "7.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "8.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "9.png", "image/png", pngBytes()))
+                        .file(new MockMultipartFile("images", "10.png", "image/png", pngBytes()))
+                        .param("title", "Too many images")
+                        .param("content", "Too many images content")
+                        .param("category", "social")
+                        .param("anonymous", "false")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("A0423"));
+    }
+
     private String registerAndExtractToken(String studentId, String name, String identity) throws Exception {
         String response = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -311,20 +387,47 @@ class PostControllerTests {
         return response.substring(valueStart, valueEnd);
     }
 
+    private byte[] pngBytes() {
+        return new byte[] {
+                (byte) 0x89, 0x50, 0x4E, 0x47,
+                0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x0D
+        };
+    }
+
+    private void deleteUploadRoot() throws Exception {
+        if (!Files.exists(UPLOAD_ROOT)) {
+            return;
+        }
+        Files.walk(UPLOAD_ROOT)
+                .sorted(Comparator.reverseOrder())
+                .forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (Exception exception) {
+                        throw new IllegalStateException("Failed to clean upload root: " + path, exception);
+                    }
+                });
+    }
+
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EnableConfigurationProperties(JwtProperties.class)
+    @EnableConfigurationProperties({JwtProperties.class, UploadProperties.class})
     @Import({
             MybatisConfig.class,
             AuthController.class,
             UserController.class,
             PostController.class,
+            UploadController.class,
+            UploadMediaController.class,
             AuthServiceImpl.class,
             PostServiceImpl.class,
             UserProfileServiceImpl.class,
+            UploadServiceImpl.class,
             UserAccountManagerImpl.class,
             AuthManagerImpl.class,
             PostManagerImpl.class,
+            UploadManagerImpl.class,
             SystemManagerImpl.class,
             SystemConvert.class,
             UserAccountConvert.class,

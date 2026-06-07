@@ -10,11 +10,13 @@ import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.biz.model.dto.PostCreateDTO;
 import cn.edu.scnu.platform.biz.model.enums.PostCategoryEnum;
 import cn.edu.scnu.platform.biz.model.enums.PostStatusEnum;
+import cn.edu.scnu.platform.biz.model.enums.UploadTypeEnum;
 import cn.edu.scnu.platform.biz.model.enums.UserIdentityEnum;
 import cn.edu.scnu.platform.biz.model.query.PostQuery;
 import cn.edu.scnu.platform.biz.model.vo.PostPageVO;
 import cn.edu.scnu.platform.biz.model.vo.PostVO;
 import cn.edu.scnu.platform.biz.service.PostService;
+import cn.edu.scnu.platform.biz.service.UploadService;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.constant.PostConstants;
@@ -26,6 +28,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 帖子服务实现。
@@ -40,11 +43,14 @@ public class PostServiceImpl implements PostService {
     private final PostManager postManager;
     private final UserAccountManager userAccountManager;
     private final PostConvert postConvert;
+    private final UploadService uploadService;
 
-    public PostServiceImpl(PostManager postManager, UserAccountManager userAccountManager, PostConvert postConvert) {
+    public PostServiceImpl(PostManager postManager, UserAccountManager userAccountManager, PostConvert postConvert,
+            UploadService uploadService) {
         this.postManager = postManager;
         this.userAccountManager = userAccountManager;
         this.postConvert = postConvert;
+        this.uploadService = uploadService;
     }
 
     @Override
@@ -80,6 +86,25 @@ public class PostServiceImpl implements PostService {
             return postImageDO;
         }).toList();
         return postConvert.toPostVO(created, imageDataObjects);
+    }
+
+    @Override
+    public PostVO create(String title, String content, String category, Boolean anonymous, List<MultipartFile> images) {
+        List<MultipartFile> normalizedImages = normalizeMultipartImages(images);
+        CurrentUserInfoDTO currentUserInfoDTO = requireCurrentUser();
+        List<String> imageUrls = uploadService.storeImages(currentUserInfoDTO, UploadTypeEnum.POST, normalizedImages);
+        PostCreateDTO postCreateDTO = new PostCreateDTO();
+        postCreateDTO.setTitle(title);
+        postCreateDTO.setContent(content);
+        postCreateDTO.setCategory(category);
+        postCreateDTO.setAnonymous(Boolean.TRUE.equals(anonymous));
+        postCreateDTO.setImages(imageUrls);
+        try {
+            return create(postCreateDTO);
+        } catch (RuntimeException exception) {
+            uploadService.cleanupStoredImages(imageUrls);
+            throw exception;
+        }
     }
 
     @Override
@@ -169,6 +194,22 @@ public class PostServiceImpl implements PostService {
             if (StringUtils.hasText(image)) {
                 normalized.add(image.trim());
             }
+        }
+        return normalized;
+    }
+
+    private List<MultipartFile> normalizeMultipartImages(List<MultipartFile> images) {
+        if (images == null) {
+            return List.of();
+        }
+        List<MultipartFile> normalized = new ArrayList<>();
+        for (MultipartFile image : images) {
+            if (image != null && !image.isEmpty()) {
+                normalized.add(image);
+            }
+        }
+        if (normalized.size() > PostConstants.MAX_IMAGE_COUNT) {
+            throw new BusinessException(ResultCode.POST_IMAGE_COUNT_EXCEEDED);
         }
         return normalized;
     }

@@ -8,6 +8,7 @@ import cn.edu.scnu.platform.biz.model.vo.PostVO;
 import cn.edu.scnu.platform.biz.service.PostService;
 import cn.edu.scnu.platform.common.api.ApiResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,7 +17,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 帖子控制器。
@@ -33,9 +38,18 @@ public class PostController extends BaseController {
         this.postService = postService;
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<PostVO> create(@Valid @RequestBody PostCreateDTO postCreateDTO) {
         return success(postService.create(postCreateDTO));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<PostVO> create(@RequestParam("title") String title,
+            @RequestParam("content") String content,
+            @RequestParam("category") String category,
+            @RequestParam(value = "anonymous", required = false) Boolean anonymous,
+            @RequestPart(value = "images", required = false) List<MultipartFile> images) {
+        return success(postService.create(title, content, category, anonymous, images));
     }
 
     @GetMapping

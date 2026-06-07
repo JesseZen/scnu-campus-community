@@ -3,6 +3,9 @@ package cn.edu.scnu.platform.biz.service;
 import cn.edu.scnu.platform.biz.model.dto.PostCreateDTO;
 import cn.edu.scnu.platform.biz.model.vo.PostPageVO;
 import cn.edu.scnu.platform.biz.model.vo.PostVO;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 帖子服务。
@@ -18,6 +21,18 @@ public interface PostService {
      * @return 帖子
      */
     PostVO create(PostCreateDTO postCreateDTO);
+
+    /**
+     * 发布 multipart 帖子。
+     *
+     * @param title 标题
+     * @param content 正文
+     * @param category 分类
+     * @param anonymous 是否匿名
+     * @param images 图片文件
+     * @return 帖子
+     */
+    PostVO create(String title, String content, String category, Boolean anonymous, List<MultipartFile> images);
 
     /**
      * 查询帖子列表。
