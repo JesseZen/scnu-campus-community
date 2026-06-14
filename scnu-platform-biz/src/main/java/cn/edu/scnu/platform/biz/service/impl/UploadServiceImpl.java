@@ -1,15 +1,10 @@
 package cn.edu.scnu.platform.biz.service.impl;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import cn.edu.scnu.platform.biz.dao.UploadFileDao;
 import cn.edu.scnu.platform.biz.manager.UploadManager;
+import cn.edu.scnu.platform.biz.model.dataobject.UploadFileDO;
 import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.biz.model.enums.UploadTypeEnum;
-import cn.edu.scnu.platform.biz.model.dataobject.UploadFileDO;
 import cn.edu.scnu.platform.biz.model.vo.UploadImageVO;
 import cn.edu.scnu.platform.biz.service.UploadService;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
@@ -24,6 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
