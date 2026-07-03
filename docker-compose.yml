@@ -46,7 +46,7 @@ services:
       SCNU_DATASOURCE_PASSWORD: root
       SCNU_REDIS_HOST: redis
       SCNU_REDIS_PORT: 6379
-      SCNU_UPLOAD_PUBLIC_BASE_URL: http://localhost:8080
+      SCNU_UPLOAD_PUBLIC_BASE_URL: ${SCNU_UPLOAD_PUBLIC_BASE_URL:-http://localhost:8080}
     ports:
       - "8080:8080"
 
