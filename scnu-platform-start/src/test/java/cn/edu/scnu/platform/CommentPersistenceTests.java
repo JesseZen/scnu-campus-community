@@ -91,6 +91,7 @@ class CommentPersistenceTests {
 
         CommentImageDO commentImageDO = new CommentImageDO();
         commentImageDO.setCommentId(commentDO.getId());
+        commentImageDO.setUploaderId(author.getId());
         commentImageDO.setImageUrl("/api/uploads/comment/demo.png");
         commentImageDO.setSortOrder(0);
         commentImageDO.setCreateTime(now);
@@ -110,6 +111,7 @@ class CommentPersistenceTests {
         assertNotNull(savedComment);
         assertEquals("First comment", savedComment.getContent());
         assertEquals(1, savedImages.size());
+        assertEquals(author.getId(), savedImages.get(0).getUploaderId());
         assertEquals("/api/uploads/comment/demo.png", savedImages.get(0).getImageUrl());
         assertEquals(1L, savedPost.getCommentCount());
         assertEquals(1L, savedAuthor.getCommentCount());
@@ -128,7 +130,7 @@ class CommentPersistenceTests {
         commentCreateDTO.setAnonymous(Boolean.FALSE);
 
         assertThrows(RuntimeException.class, () -> postCommentManager.create(postDO, author, commentCreateDTO,
-                List.of("http://localhost:8080/api/uploads/comment/demo.png")));
+                List.of("http://localhost:8080/api/uploads/comment/demo.png"), author.getId()));
 
         Long total = postCommentDao.count(buildCommentQuery(postDO.getId()));
         PostDO savedPost = postDao.findActiveById(postDO.getId());
@@ -138,6 +140,38 @@ class CommentPersistenceTests {
         assertEquals(0L, savedPost.getCommentCount());
         assertEquals(0L, savedAuthor.getCommentCount());
         assertNull(postCommentDao.findActiveById(1L));
+    }
+
+    @Test
+    void deleteCommentShouldCascadeRepliesAndCleanupImages() {
+        UserAccountDO author = createAuthor("2026003003", "Cascade Author", UserIdentityEnum.STUDENT.getCode());
+        userAccountDao.insert(author);
+        PostDO postDO = createPost(author);
+        postDao.insert(postDO);
+
+        CommentCreateDTO rootCreateDTO = new CommentCreateDTO();
+        rootCreateDTO.setContent("Root comment");
+        rootCreateDTO.setAnonymous(Boolean.FALSE);
+        PostCommentDO rootComment = postCommentManager.create(postDO, author, rootCreateDTO,
+                List.of("http://localhost:8080/api/uploads/comment/root.png"), author.getId());
+
+        CommentCreateDTO replyCreateDTO = new CommentCreateDTO();
+        replyCreateDTO.setContent("Reply comment");
+        replyCreateDTO.setAnonymous(Boolean.FALSE);
+        PostCommentDO replyComment = postCommentManager.reply(postDO, author, rootComment, replyCreateDTO,
+                List.of(), author.getId());
+
+        assertEquals(2L, postCommentDao.count(buildCommentQuery(postDO.getId())));
+        assertEquals(1, commentImageDao.listByCommentId(rootComment.getId()).size());
+
+        postCommentManager.delete(rootComment);
+
+        assertEquals(CommentConstants.STATUS_DELETED, postCommentDao.findById(rootComment.getId()).getStatus());
+        assertEquals(CommentConstants.STATUS_DELETED, postCommentDao.findById(replyComment.getId()).getStatus());
+        assertEquals(0L, postCommentDao.count(buildCommentQuery(postDO.getId())));
+        assertEquals(0, commentImageDao.listByCommentId(rootComment.getId()).size());
+        assertEquals(0L, postDao.findActiveById(postDO.getId()).getCommentCount());
+        assertEquals(0L, userAccountDao.findById(author.getId()).getCommentCount());
     }
 
     private cn.edu.scnu.platform.biz.model.query.CommentQuery buildCommentQuery(Long postId) {

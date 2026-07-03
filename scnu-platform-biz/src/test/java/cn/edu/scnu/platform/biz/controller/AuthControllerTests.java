@@ -15,6 +15,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import cn.edu.scnu.platform.infra.config.MybatisConfig;
 
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -62,7 +64,9 @@ class AuthControllerTests {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.token").isString())
-                .andExpect(jsonPath("$.data.userInfo.studentId").value("2021001001"));
+                .andExpect(jsonPath("$.data.userInfo.studentId").value("2021001001"))
+                .andExpect(jsonPath("$.data.userInfo.avatar")
+                        .value(startsWith("/api/default-avatar?seed=2021001001")));
     }
 
     @Test
@@ -107,6 +111,22 @@ class AuthControllerTests {
     }
 
     @Test
+    void loginShouldRejectShortWrongPasswordAsInvalidCredentials() throws Exception {
+        registerDefaultAccount();
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username":"2021001001",
+                                  "password":"123"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("A0210"));
+    }
+
+    @Test
     void currentUserShouldRejectMissingToken() throws Exception {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
@@ -140,6 +160,15 @@ class AuthControllerTests {
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.errorCode").value("A0301"));
+    }
+
+    @Test
+    void defaultAvatarShouldBePublicSvg() throws Exception {
+        mockMvc.perform(get("/api/default-avatar")
+                        .param("seed", "2021001001")
+                        .param("name", "张三"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/svg+xml"));
     }
 
     private void registerDefaultAccount() throws Exception {

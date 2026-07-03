@@ -7,7 +7,6 @@ package cn.edu.scnu.platform.common.constant;
  */
 public final class UserAccountConstants {
 
-    public static final String DEFAULT_AVATAR = "";
     public static final Long DEFAULT_POST_COUNT = 0L;
     public static final Long DEFAULT_COMMENT_COUNT = 0L;
     public static final String STATUS_ACTIVE = "active";

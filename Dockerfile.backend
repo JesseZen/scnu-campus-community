@@ -1,0 +1,23 @@
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+WORKDIR /workspace
+COPY pom.xml .
+COPY scnu-platform-common/pom.xml scnu-platform-common/pom.xml
+COPY scnu-platform-infra/pom.xml scnu-platform-infra/pom.xml
+COPY scnu-platform-biz/pom.xml scnu-platform-biz/pom.xml
+COPY scnu-platform-start/pom.xml scnu-platform-start/pom.xml
+RUN mvn -B -pl scnu-platform-start -am dependency:go-offline
+
+COPY scnu-platform-common scnu-platform-common
+COPY scnu-platform-infra scnu-platform-infra
+COPY scnu-platform-biz scnu-platform-biz
+COPY scnu-platform-start scnu-platform-start
+RUN mvn -B -pl scnu-platform-start -am package -DskipTests
+
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+COPY --from=build /workspace/scnu-platform-start/target/scnu-platform-start-*.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

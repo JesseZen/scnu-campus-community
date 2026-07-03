@@ -27,4 +27,28 @@ public interface CommentImageDao {
      * @return 图片列表
      */
     List<CommentImageDO> listByCommentId(@Param("commentId") Long commentId);
+
+    /**
+     * 按上传人查询评论图片。
+     *
+     * @param uploaderId 上传人主键
+     * @return 图片列表
+     */
+    List<CommentImageDO> listByUploaderId(@Param("uploaderId") Long uploaderId);
+
+    /**
+     * 按评论主键批量查询图片列表。
+     *
+     * @param commentIds 评论主键列表
+     * @return 图片列表
+     */
+    List<CommentImageDO> listByCommentIds(@Param("commentIds") List<Long> commentIds);
+
+    /**
+     * 按评论主键批量删除图片记录。
+     *
+     * @param commentIds 评论主键列表
+     * @return 影响行数
+     */
+    int deleteByCommentIds(@Param("commentIds") List<Long> commentIds);
 }

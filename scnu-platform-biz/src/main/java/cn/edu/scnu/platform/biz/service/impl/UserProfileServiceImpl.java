@@ -7,6 +7,7 @@ import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.biz.model.dto.UserProfileUpdateDTO;
 import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
 import cn.edu.scnu.platform.biz.service.UserProfileService;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.exception.AuthException;
@@ -23,10 +24,13 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private final UserAccountManager userAccountManager;
     private final UserAccountConvert userAccountConvert;
+    private final AvatarUrlBuilder avatarUrlBuilder;
 
-    public UserProfileServiceImpl(UserAccountManager userAccountManager, UserAccountConvert userAccountConvert) {
+    public UserProfileServiceImpl(UserAccountManager userAccountManager, UserAccountConvert userAccountConvert,
+            AvatarUrlBuilder avatarUrlBuilder) {
         this.userAccountManager = userAccountManager;
         this.userAccountConvert = userAccountConvert;
+        this.avatarUrlBuilder = avatarUrlBuilder;
     }
 
     @Override
@@ -43,11 +47,14 @@ public class UserProfileServiceImpl implements UserProfileService {
     public UserInfoVO updateCurrentUserProfile(UserProfileUpdateDTO userProfileUpdateDTO) {
         CurrentUserInfoDTO currentUserInfoDTO = requireCurrentUser();
         UserAccountDO currentUserAccountDO = requireCurrentAccount(currentUserInfoDTO.getId());
+        String name = userProfileUpdateDTO.getName() == null
+                ? currentUserAccountDO.getName() : userProfileUpdateDTO.getName();
         String phone = userProfileUpdateDTO.getPhone() == null
                 ? currentUserAccountDO.getPhone() : userProfileUpdateDTO.getPhone();
         String avatar = userProfileUpdateDTO.getAvatar() == null
                 ? currentUserAccountDO.getAvatar() : userProfileUpdateDTO.getAvatar();
-        userAccountManager.updateProfile(currentUserInfoDTO.getId(), phone, avatar);
+        avatar = avatarUrlBuilder.resolveUserAvatar(currentUserAccountDO.getStudentId(), name, avatar);
+        userAccountManager.updateProfile(currentUserInfoDTO.getId(), name, phone, avatar);
         return userAccountConvert.toUserInfoVO(requireCurrentAccount(currentUserInfoDTO.getId()));
     }
 

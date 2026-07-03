@@ -54,5 +54,5 @@ public interface UserAccountManager {
      * @param phone 手机号
      * @param avatar 头像
      */
-    void updateProfile(Long id, String phone, String avatar);
+    void updateProfile(Long id, String name, String phone, String avatar);
 }

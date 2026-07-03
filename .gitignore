@@ -2,5 +2,11 @@
 .DS_Store
 .codex/
 **/target/
+front/node_modules/
+front/dist/
+front/README_API.md
+*.tar
+*.tar.gz
+*.zip
 tmp-input/
 .worktrees/

@@ -67,9 +67,14 @@ public class UploadServiceImpl implements UploadService {
             return List.of();
         }
         List<String> urls = new ArrayList<>();
-        for (MultipartFile multipartFile : multipartFiles) {
-            validateFile(multipartFile);
-            urls.add(uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile));
+        try {
+            for (MultipartFile multipartFile : multipartFiles) {
+                validateFile(multipartFile);
+                urls.add(uploadManager.store(currentUserInfoDTO, uploadTypeEnum, multipartFile));
+            }
+        } catch (RuntimeException exception) {
+            cleanupStoredImages(urls);
+            throw exception;
         }
         return urls;
     }
@@ -151,7 +156,7 @@ public class UploadServiceImpl implements UploadService {
                     UploadConstants.WEBP_SIGNATURE_END), WEBP_SIGNATURE)) {
                 return "image/webp";
             }
-            return multipartFile.getContentType();
+            return null;
         } catch (IOException exception) {
             return null;
         }

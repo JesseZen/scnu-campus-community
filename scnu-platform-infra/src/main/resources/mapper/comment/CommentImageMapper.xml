@@ -7,24 +7,27 @@
     <resultMap id="CommentImageResultMap" type="cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO">
         <id property="id" column="id"/>
         <result property="commentId" column="comment_id"/>
+        <result property="uploaderId" column="uploader_id"/>
         <result property="imageUrl" column="image_url"/>
         <result property="sortOrder" column="sort_order"/>
         <result property="createTime" column="create_time"/>
     </resultMap>
 
     <sql id="BaseColumns">
-        id, comment_id, image_url, sort_order, create_time
+        id, comment_id, uploader_id, image_url, sort_order, create_time
     </sql>
 
     <insert id="insert" parameterType="cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO comment_image (
             comment_id,
+            uploader_id,
             image_url,
             sort_order,
             create_time
         ) VALUES (
             #{commentId},
+            #{uploaderId},
             #{imageUrl},
             #{sortOrder},
             #{createTime}
@@ -37,5 +40,30 @@
         WHERE comment_id = #{commentId}
         ORDER BY sort_order ASC, id ASC
     </select>
+
+    <select id="listByUploaderId" resultMap="CommentImageResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM comment_image
+        WHERE uploader_id = #{uploaderId}
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="listByCommentIds" resultMap="CommentImageResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM comment_image
+        WHERE comment_id IN
+        <foreach collection="commentIds" item="commentId" open="(" separator="," close=")">
+            #{commentId}
+        </foreach>
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <delete id="deleteByCommentIds">
+        DELETE FROM comment_image
+        WHERE comment_id IN
+        <foreach collection="commentIds" item="commentId" open="(" separator="," close=")">
+            #{commentId}
+        </foreach>
+    </delete>
 
 </mapper>

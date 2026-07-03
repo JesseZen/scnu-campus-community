@@ -2,10 +2,7 @@ package cn.edu.scnu.platform.biz.convert;
 
 import cn.edu.scnu.platform.biz.model.dataobject.UserNotificationDO;
 import cn.edu.scnu.platform.biz.model.vo.NotificationVO;
-import cn.edu.scnu.platform.common.constant.NotificationConstants;
 import org.springframework.stereotype.Component;
-
-import java.time.format.DateTimeFormatter;
 
 /**
  * 通知模型转换器。
@@ -14,9 +11,6 @@ import java.time.format.DateTimeFormatter;
  */
 @Component
 public class NotificationConvert {
-
-    private static final DateTimeFormatter DATE_TIME_FORMATTER =
-            DateTimeFormatter.ofPattern(NotificationConstants.DATETIME_PATTERN);
 
     public NotificationVO toNotificationVO(UserNotificationDO userNotificationDO) {
         if (userNotificationDO == null) {
@@ -31,9 +25,7 @@ public class NotificationConvert {
                 ? null
                 : String.valueOf(userNotificationDO.getPostId()));
         notificationVO.setIsRead(userNotificationDO.getRead());
-        notificationVO.setCreateTime(userNotificationDO.getCreateTime() == null
-                ? null
-                : userNotificationDO.getCreateTime().format(DATE_TIME_FORMATTER));
+        notificationVO.setCreateTime(ApiDateTimeConverter.format(userNotificationDO.getCreateTime()));
         return notificationVO;
     }
 }

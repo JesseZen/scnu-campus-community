@@ -1,8 +1,10 @@
 package cn.edu.scnu.platform.biz.service.impl;
 
 import cn.edu.scnu.platform.biz.convert.PostConvert;
+import cn.edu.scnu.platform.biz.manager.PostCommentManager;
 import cn.edu.scnu.platform.biz.manager.PostManager;
 import cn.edu.scnu.platform.biz.manager.UserAccountManager;
+import cn.edu.scnu.platform.biz.model.dataobject.PostCommentDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostImageDO;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
@@ -17,6 +19,7 @@ import cn.edu.scnu.platform.biz.model.vo.PostPageVO;
 import cn.edu.scnu.platform.biz.model.vo.PostVO;
 import cn.edu.scnu.platform.biz.service.PostService;
 import cn.edu.scnu.platform.biz.service.UploadService;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.constant.PostConstants;
@@ -42,15 +45,20 @@ public class PostServiceImpl implements PostService {
 
     private final PostManager postManager;
     private final UserAccountManager userAccountManager;
+    private final PostCommentManager postCommentManager;
     private final PostConvert postConvert;
     private final UploadService uploadService;
+    private final AvatarUrlBuilder avatarUrlBuilder;
 
-    public PostServiceImpl(PostManager postManager, UserAccountManager userAccountManager, PostConvert postConvert,
-            UploadService uploadService) {
+    public PostServiceImpl(PostManager postManager, UserAccountManager userAccountManager,
+            PostCommentManager postCommentManager, PostConvert postConvert,
+            UploadService uploadService, AvatarUrlBuilder avatarUrlBuilder) {
         this.postManager = postManager;
         this.userAccountManager = userAccountManager;
+        this.postCommentManager = postCommentManager;
         this.postConvert = postConvert;
         this.uploadService = uploadService;
+        this.avatarUrlBuilder = avatarUrlBuilder;
     }
 
     @Override
@@ -68,7 +76,7 @@ public class PostServiceImpl implements PostService {
         postDO.setCategory(postCreateDTO.getCategory());
         postDO.setAuthorId(author.getId());
         postDO.setAuthorName(author.getName());
-        postDO.setAuthorAvatar(author.getAvatar());
+        postDO.setAuthorAvatar(avatarUrlBuilder.resolveUserAvatar(author));
         postDO.setAnonymous(postCreateDTO.getAnonymous());
         postDO.setAnonymousName(PostConstants.ANONYMOUS_NAME);
         postDO.setAnonymousAvatar(PostConstants.ANONYMOUS_AVATAR);
@@ -161,16 +169,36 @@ public class PostServiceImpl implements PostService {
         if (!postDO.getAuthorId().equals(currentUserInfoDTO.getId()) && !isModerator(currentUserInfoDTO)) {
             throw new BusinessException(ResultCode.POST_FORBIDDEN);
         }
+        List<PostCommentDO> activeComments = postCommentManager.listActiveByPostId(id);
+        for (PostCommentDO comment : activeComments) {
+            postCommentManager.delete(comment);
+        }
         postManager.delete(postDO);
     }
 
     private void validateCreate(PostCreateDTO postCreateDTO) {
         validateCategory(postCreateDTO.getCategory());
+        String title = postCreateDTO.getTitle();
+        if (title == null || title.trim().isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_INVALID, "title:标题不能为空");
+        }
+        String trimmedTitle = title.trim();
+        if (trimmedTitle.length() < 5 || trimmedTitle.length() > 31) {
+            throw new BusinessException(ResultCode.PARAM_INVALID, "title:标题长度需在5-31个字之间");
+        }
+        String content = postCreateDTO.getContent();
+        if (content == null || content.trim().isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_INVALID, "content:正文不能为空");
+        }
+        String trimmedContent = content.trim();
+        if (trimmedContent.length() < 5 || trimmedContent.length() > 2000) {
+            throw new BusinessException(ResultCode.PARAM_INVALID, "content:正文长度需在5-2000个字之间");
+        }
         List<String> images = normalizeImages(postCreateDTO.getImages());
         if (images.size() > PostConstants.MAX_IMAGE_COUNT) {
             throw new BusinessException(ResultCode.POST_IMAGE_COUNT_EXCEEDED);
         }
-        if (containsSensitiveWord(postCreateDTO.getTitle()) || containsSensitiveWord(postCreateDTO.getContent())) {
+        if (containsSensitiveWord(trimmedTitle) || containsSensitiveWord(trimmedContent)) {
             throw new BusinessException(ResultCode.POST_CONTENT_ILLEGAL);
         }
     }

@@ -95,7 +95,8 @@
 
     <update id="updateProfile">
         UPDATE user_account
-        SET phone = #{phone},
+        SET name = #{name},
+            phone = #{phone},
             avatar = #{avatar},
             update_time = #{updateTime}
         WHERE id = #{id}

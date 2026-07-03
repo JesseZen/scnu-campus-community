@@ -90,6 +90,14 @@
         LIMIT #{pageSize} OFFSET #{offset}
     </select>
 
+    <select id="listActiveByPostId" resultMap="PostCommentResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM post_comment
+        WHERE post_id = #{postId}
+          AND status = 'active'
+        ORDER BY create_time ASC, id ASC
+    </select>
+
     <select id="count" parameterType="cn.edu.scnu.platform.biz.model.query.CommentQuery" resultType="java.lang.Long">
         SELECT COUNT(*)
         FROM post_comment

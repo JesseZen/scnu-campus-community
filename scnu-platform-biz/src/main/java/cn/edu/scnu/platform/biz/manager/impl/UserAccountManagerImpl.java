@@ -53,7 +53,7 @@ public class UserAccountManagerImpl implements UserAccountManager {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateProfile(Long id, String phone, String avatar) {
-        userAccountDao.updateProfile(id, phone, avatar, LocalDateTime.now());
+    public void updateProfile(Long id, String name, String phone, String avatar) {
+        userAccountDao.updateProfile(id, name, phone, avatar, LocalDateTime.now());
     }
 }

@@ -18,6 +18,7 @@ import cn.edu.scnu.platform.biz.model.vo.CommentPageVO;
 import cn.edu.scnu.platform.biz.model.vo.CommentVO;
 import cn.edu.scnu.platform.biz.service.PostCommentService;
 import cn.edu.scnu.platform.biz.service.UploadService;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.common.api.ResultCode;
 import cn.edu.scnu.platform.common.constant.CommentConstants;
@@ -28,7 +29,11 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 评论服务实现。
@@ -45,14 +50,17 @@ public class PostCommentServiceImpl implements PostCommentService {
     private final UserAccountManager userAccountManager;
     private final UploadService uploadService;
     private final CommentConvert commentConvert;
+    private final AvatarUrlBuilder avatarUrlBuilder;
 
     public PostCommentServiceImpl(PostCommentManager postCommentManager, PostManager postManager,
-            UserAccountManager userAccountManager, UploadService uploadService, CommentConvert commentConvert) {
+            UserAccountManager userAccountManager, UploadService uploadService, CommentConvert commentConvert,
+            AvatarUrlBuilder avatarUrlBuilder) {
         this.postCommentManager = postCommentManager;
         this.postManager = postManager;
         this.userAccountManager = userAccountManager;
         this.uploadService = uploadService;
         this.commentConvert = commentConvert;
+        this.avatarUrlBuilder = avatarUrlBuilder;
     }
 
     @Override
@@ -60,10 +68,12 @@ public class PostCommentServiceImpl implements PostCommentService {
         PostDO postDO = requireActivePost(postId);
         CurrentUserInfoDTO currentUserInfoDTO = requireCurrentUser();
         UserAccountDO author = requireCurrentUserAccount(currentUserInfoDTO.getId());
+        author.setAvatar(avatarUrlBuilder.resolveUserAvatar(author));
         CommentCreateDTO commentCreateDTO = buildCreateDTO(content, anonymous);
         List<String> imageUrls = storeImages(currentUserInfoDTO, normalizeFiles(images));
         try {
-            PostCommentDO created = postCommentManager.create(postDO, author, commentCreateDTO, imageUrls);
+            PostCommentDO created = postCommentManager.create(postDO, author, commentCreateDTO, imageUrls,
+                    currentUserInfoDTO.getId());
             return toCommentVO(created);
         } catch (RuntimeException exception) {
             uploadService.cleanupStoredImages(imageUrls);
@@ -76,11 +86,13 @@ public class PostCommentServiceImpl implements PostCommentService {
         PostDO postDO = requireActivePost(postId);
         CurrentUserInfoDTO currentUserInfoDTO = requireCurrentUser();
         UserAccountDO author = requireCurrentUserAccount(currentUserInfoDTO.getId());
+        author.setAvatar(avatarUrlBuilder.resolveUserAvatar(author));
         PostCommentDO targetComment = requireReplyTarget(postId, commentId);
         CommentCreateDTO commentCreateDTO = buildCreateDTO(content, anonymous);
         List<String> imageUrls = storeImages(currentUserInfoDTO, normalizeFiles(images));
         try {
-            PostCommentDO created = postCommentManager.reply(postDO, author, targetComment, commentCreateDTO, imageUrls);
+            PostCommentDO created = postCommentManager.reply(postDO, author, targetComment, commentCreateDTO, imageUrls,
+                    currentUserInfoDTO.getId());
             return toCommentVO(created);
         } catch (RuntimeException exception) {
             uploadService.cleanupStoredImages(imageUrls);
@@ -109,6 +121,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         if (!postCommentDO.getAuthorId().equals(currentUserInfoDTO.getId()) && !isModerator(currentUserInfoDTO)) {
             throw new BusinessException(ResultCode.COMMENT_FORBIDDEN);
         }
+        uploadService.cleanupStoredImages(collectCommentImageUrls(postDO.getId(), commentId));
         postCommentManager.delete(postCommentDO);
     }
 
@@ -163,12 +176,7 @@ public class PostCommentServiceImpl implements PostCommentService {
     }
 
     private CommentVO toCommentVO(PostCommentDO postCommentDO) {
-        List<CommentImageDO> images = postCommentManager.listImageUrls(postCommentDO.getId()).stream().map(imageUrl -> {
-            CommentImageDO commentImageDO = new CommentImageDO();
-            commentImageDO.setImageUrl(imageUrl);
-            return commentImageDO;
-        }).toList();
-        return commentConvert.toCommentVO(postCommentDO, images);
+        return commentConvert.toCommentVO(postCommentDO, postCommentManager.listImages(postCommentDO.getId()));
     }
 
     private PostDO requireActivePost(Long postId) {
@@ -205,5 +213,40 @@ public class PostCommentServiceImpl implements PostCommentService {
 
     private boolean isModerator(CurrentUserInfoDTO currentUserInfoDTO) {
         return UserIdentityEnum.TEACHER.getCode().equals(currentUserInfoDTO.getIdentity());
+    }
+
+    private List<String> collectCommentImageUrls(Long postId, Long rootCommentId) {
+        List<PostCommentDO> allComments = postCommentManager.listActiveByPostId(postId);
+        Map<Long, PostCommentDO> commentsById = new HashMap<>(allComments.size());
+        for (PostCommentDO comment : allComments) {
+            commentsById.put(comment.getId(), comment);
+        }
+        Set<Long> commentIdsToDelete = new LinkedHashSet<>();
+        commentIdsToDelete.add(rootCommentId);
+        for (PostCommentDO comment : allComments) {
+            if (isDescendantOf(comment, rootCommentId, commentsById)) {
+                commentIdsToDelete.add(comment.getId());
+            }
+        }
+        List<String> imageUrls = new ArrayList<>();
+        for (Long commentId : commentIdsToDelete) {
+            imageUrls.addAll(postCommentManager.listImageUrls(commentId));
+        }
+        return imageUrls;
+    }
+
+    private boolean isDescendantOf(PostCommentDO comment, Long rootCommentId, Map<Long, PostCommentDO> commentsById) {
+        Long parentId = comment.getParentId();
+        while (parentId != null && parentId > 0) {
+            if (parentId.equals(rootCommentId)) {
+                return true;
+            }
+            PostCommentDO parent = commentsById.get(parentId);
+            if (parent == null) {
+                return false;
+            }
+            parentId = parent.getParentId();
+        }
+        return false;
     }
 }

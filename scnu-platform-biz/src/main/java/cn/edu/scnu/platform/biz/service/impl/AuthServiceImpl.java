@@ -11,6 +11,7 @@ import cn.edu.scnu.platform.biz.model.dto.AuthRegisterDTO;
 import cn.edu.scnu.platform.biz.model.vo.AuthTokenVO;
 import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
 import cn.edu.scnu.platform.biz.service.AuthService;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.AuthContextHolder;
 import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.common.api.ResultCode;
@@ -30,12 +31,14 @@ public class AuthServiceImpl implements AuthService {
     private final UserAccountManager userAccountManager;
     private final AuthManager authManager;
     private final UserAccountConvert userAccountConvert;
+    private final AvatarUrlBuilder avatarUrlBuilder;
 
     public AuthServiceImpl(UserAccountManager userAccountManager, AuthManager authManager,
-            UserAccountConvert userAccountConvert) {
+            UserAccountConvert userAccountConvert, AvatarUrlBuilder avatarUrlBuilder) {
         this.userAccountManager = userAccountManager;
         this.authManager = authManager;
         this.userAccountConvert = userAccountConvert;
+        this.avatarUrlBuilder = avatarUrlBuilder;
     }
 
     @Override
@@ -50,7 +53,9 @@ public class AuthServiceImpl implements AuthService {
         userAccountDO.setPhone(authRegisterDTO.getPhone());
         userAccountDO.setIdentity(authRegisterDTO.getIdentity());
         userAccountDO.setPasswordHash(authManager.encodePassword(authRegisterDTO.getPassword()));
-        userAccountDO.setAvatar(UserAccountConstants.DEFAULT_AVATAR);
+        userAccountDO.setAvatar(avatarUrlBuilder.buildUserAvatar(
+                authRegisterDTO.getStudentId(),
+                authRegisterDTO.getName()));
         userAccountDO.setPostCount(UserAccountConstants.DEFAULT_POST_COUNT);
         userAccountDO.setCommentCount(UserAccountConstants.DEFAULT_COMMENT_COUNT);
         userAccountDO.setStatus(UserAccountConstants.STATUS_ACTIVE);

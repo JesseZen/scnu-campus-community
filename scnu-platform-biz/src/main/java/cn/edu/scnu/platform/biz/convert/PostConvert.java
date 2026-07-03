@@ -3,10 +3,8 @@ package cn.edu.scnu.platform.biz.convert;
 import cn.edu.scnu.platform.biz.model.dataobject.PostDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostImageDO;
 import cn.edu.scnu.platform.biz.model.vo.PostVO;
-import cn.edu.scnu.platform.common.constant.PostConstants;
 import org.springframework.stereotype.Component;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -16,8 +14,6 @@ import java.util.List;
  */
 @Component
 public class PostConvert {
-
-    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(PostConstants.DATETIME_PATTERN);
 
     public PostVO toPostVO(PostDO postDO, List<PostImageDO> images) {
         if (postDO == null) {
@@ -43,7 +39,7 @@ public class PostConvert {
         postVO.setAnonymous(postDO.getAnonymous());
         postVO.setAnonymousName(postDO.getAnonymousName());
         postVO.setAnonymousAvatar(postDO.getAnonymousAvatar());
-        postVO.setCreateTime(postDO.getCreateTime() == null ? null : postDO.getCreateTime().format(DATE_TIME_FORMATTER));
+        postVO.setCreateTime(ApiDateTimeConverter.format(postDO.getCreateTime()));
         return postVO;
     }
 }

@@ -14,7 +14,7 @@ public final class CommentConstants {
     public static final int MAX_CONTENT_LENGTH = 500;
     public static final Long ROOT_PARENT_ID = 0L;
     public static final String ANONYMOUS_NAME = "匿名用户";
-    public static final String ANONYMOUS_AVATAR = "";
+    public static final String ANONYMOUS_AVATAR = AvatarConstants.ANONYMOUS_AVATAR_URL;
     public static final String STATUS_ACTIVE = "active";
     public static final String STATUS_DELETED = "deleted";
     public static final String DATETIME_PATTERN = "yyyy-MM-dd HH:mm:ss";

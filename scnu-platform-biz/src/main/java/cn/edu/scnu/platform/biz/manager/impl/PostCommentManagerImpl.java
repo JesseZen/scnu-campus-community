@@ -20,7 +20,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 评论域管理器实现。
@@ -48,15 +52,15 @@ public class PostCommentManagerImpl implements PostCommentManager {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public PostCommentDO create(PostDO postDO, UserAccountDO author, CommentCreateDTO commentCreateDTO,
-            List<String> imageUrls) {
-        return doCreate(postDO, author, null, commentCreateDTO, imageUrls);
+            List<String> imageUrls, Long uploaderId) {
+        return doCreate(postDO, author, null, commentCreateDTO, imageUrls, uploaderId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public PostCommentDO reply(PostDO postDO, UserAccountDO author, PostCommentDO targetComment,
-            CommentCreateDTO commentCreateDTO, List<String> imageUrls) {
-        return doCreate(postDO, author, targetComment, commentCreateDTO, imageUrls);
+            CommentCreateDTO commentCreateDTO, List<String> imageUrls, Long uploaderId) {
+        return doCreate(postDO, author, targetComment, commentCreateDTO, imageUrls, uploaderId);
     }
 
     @Override
@@ -70,6 +74,11 @@ public class PostCommentManagerImpl implements PostCommentManager {
     }
 
     @Override
+    public List<PostCommentDO> listActiveByPostId(Long postId) {
+        return postCommentDao.listActiveByPostId(postId);
+    }
+
+    @Override
     public Long count(CommentQuery commentQuery) {
         return postCommentDao.count(commentQuery);
     }
@@ -80,20 +89,30 @@ public class PostCommentManagerImpl implements PostCommentManager {
     }
 
     @Override
+    public List<CommentImageDO> listImages(Long commentId) {
+        return commentImageDao.listByCommentId(commentId);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(PostCommentDO postCommentDO) {
         LocalDateTime now = LocalDateTime.now();
-        postCommentDao.updateStatus(postCommentDO.getId(), CommentStatusEnum.DELETED.getCode(), now);
-        postDao.decreaseCommentCount(postCommentDO.getPostId(), now);
-        userAccountDao.decreaseCommentCount(postCommentDO.getAuthorId(), now);
+        List<PostCommentDO> allActiveComments = postCommentDao.listActiveByPostId(postCommentDO.getPostId());
+        List<PostCommentDO> commentsToDelete = collectCommentsToDelete(postCommentDO, allActiveComments);
+        for (PostCommentDO commentToDelete : commentsToDelete) {
+            commentImageDao.deleteByCommentIds(List.of(commentToDelete.getId()));
+            postCommentDao.updateStatus(commentToDelete.getId(), CommentStatusEnum.DELETED.getCode(), now);
+            postDao.decreaseCommentCount(commentToDelete.getPostId(), now);
+            userAccountDao.decreaseCommentCount(commentToDelete.getAuthorId(), now);
+        }
     }
 
     private PostCommentDO doCreate(PostDO postDO, UserAccountDO author, PostCommentDO targetComment,
-            CommentCreateDTO commentCreateDTO, List<String> imageUrls) {
+            CommentCreateDTO commentCreateDTO, List<String> imageUrls, Long uploaderId) {
         LocalDateTime now = LocalDateTime.now();
         PostCommentDO postCommentDO = buildComment(postDO, author, targetComment, commentCreateDTO, now);
         postCommentDao.insert(postCommentDO);
-        insertImages(postCommentDO.getId(), imageUrls, now);
+        insertImages(postCommentDO.getId(), imageUrls, uploaderId, now);
         postDao.increaseCommentCount(postDO.getId(), now);
         userAccountDao.increaseCommentCount(author.getId(), now);
         commentActivityPublisher.publish(buildEvent(postCommentDO, postDO, targetComment));
@@ -120,13 +139,14 @@ public class PostCommentManagerImpl implements PostCommentManager {
         return postCommentDO;
     }
 
-    private void insertImages(Long commentId, List<String> imageUrls, LocalDateTime now) {
+    private void insertImages(Long commentId, List<String> imageUrls, Long uploaderId, LocalDateTime now) {
         if (imageUrls == null) {
             return;
         }
         for (int index = 0; index < imageUrls.size(); index++) {
             CommentImageDO commentImageDO = new CommentImageDO();
             commentImageDO.setCommentId(commentId);
+            commentImageDO.setUploaderId(uploaderId);
             commentImageDO.setImageUrl(imageUrls.get(index));
             commentImageDO.setSortOrder(index);
             commentImageDO.setCreateTime(now);
@@ -152,5 +172,24 @@ public class PostCommentManagerImpl implements PostCommentManager {
             return postCommentDO.getAnonymousName();
         }
         return postCommentDO.getAuthorName();
+    }
+
+    private List<PostCommentDO> collectCommentsToDelete(PostCommentDO rootComment, List<PostCommentDO> allActiveComments) {
+        Map<Long, List<PostCommentDO>> childrenByParentId = new LinkedHashMap<>();
+        for (PostCommentDO comment : allActiveComments) {
+            childrenByParentId.computeIfAbsent(comment.getParentId(), key -> new ArrayList<>()).add(comment);
+        }
+
+        List<PostCommentDO> commentsToDelete = new ArrayList<>();
+        ArrayDeque<PostCommentDO> queue = new ArrayDeque<>();
+        queue.add(rootComment);
+        while (!queue.isEmpty()) {
+            PostCommentDO current = queue.removeFirst();
+            commentsToDelete.add(current);
+            for (PostCommentDO child : childrenByParentId.getOrDefault(current.getId(), List.of())) {
+                queue.addLast(child);
+            }
+        }
+        return commentsToDelete;
     }
 }

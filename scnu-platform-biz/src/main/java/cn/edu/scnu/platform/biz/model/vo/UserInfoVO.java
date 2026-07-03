@@ -16,6 +16,7 @@ public class UserInfoVO {
     private Long postCount;
     private Long commentCount;
     private String status;
+    private String createTime;
 
     public String getId() {
         return id;
@@ -89,6 +90,14 @@ public class UserInfoVO {
         this.status = status;
     }
 
+    public String getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(String createTime) {
+        this.createTime = createTime;
+    }
+
     @Override
     public String toString() {
         return "UserInfoVO{"
@@ -101,6 +110,7 @@ public class UserInfoVO {
                 + ", postCount=" + postCount
                 + ", commentCount=" + commentCount
                 + ", status='" + status + '\''
+                + ", createTime='" + createTime + '\''
                 + '}';
     }
 }

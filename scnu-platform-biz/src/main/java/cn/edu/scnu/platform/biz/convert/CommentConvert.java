@@ -3,10 +3,8 @@ package cn.edu.scnu.platform.biz.convert;
 import cn.edu.scnu.platform.biz.model.dataobject.CommentImageDO;
 import cn.edu.scnu.platform.biz.model.dataobject.PostCommentDO;
 import cn.edu.scnu.platform.biz.model.vo.CommentVO;
-import cn.edu.scnu.platform.common.constant.CommentConstants;
 import org.springframework.stereotype.Component;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -16,9 +14,6 @@ import java.util.List;
  */
 @Component
 public class CommentConvert {
-
-    private static final DateTimeFormatter DATE_TIME_FORMATTER =
-            DateTimeFormatter.ofPattern(CommentConstants.DATETIME_PATTERN);
 
     public CommentVO toCommentVO(PostCommentDO postCommentDO, List<CommentImageDO> commentImages) {
         if (postCommentDO == null) {
@@ -45,9 +40,7 @@ public class CommentConvert {
                 ? null
                 : String.valueOf(postCommentDO.getReplyToUserId()));
         commentVO.setReplyToName(postCommentDO.getReplyToName());
-        commentVO.setCreateTime(postCommentDO.getCreateTime() == null
-                ? null
-                : postCommentDO.getCreateTime().format(DATE_TIME_FORMATTER));
+        commentVO.setCreateTime(ApiDateTimeConverter.format(postCommentDO.getCreateTime()));
         return commentVO;
     }
 }

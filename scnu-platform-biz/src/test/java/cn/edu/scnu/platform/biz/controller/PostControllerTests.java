@@ -8,15 +8,19 @@ import cn.edu.scnu.platform.biz.convert.SystemConvert;
 import cn.edu.scnu.platform.biz.convert.UserAccountConvert;
 import cn.edu.scnu.platform.biz.handler.GlobalExceptionHandler;
 import cn.edu.scnu.platform.biz.manager.impl.AuthManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.NoopCommentActivityPublisher;
+import cn.edu.scnu.platform.biz.manager.impl.PostCommentManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.PostManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.SystemManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.UploadManagerImpl;
 import cn.edu.scnu.platform.biz.manager.impl.UserAccountManagerImpl;
+import cn.edu.scnu.platform.biz.manager.impl.UserNotificationManagerImpl;
 import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
@@ -241,7 +245,7 @@ class PostControllerTests {
                 .andExpect(jsonPath("$.data.anonymous").value(true))
                 .andExpect(jsonPath("$.data.authorName").value("匿名用户"))
                 .andExpect(jsonPath("$.data.anonymousName").value("匿名用户"))
-                .andExpect(jsonPath("$.data.authorAvatar").value(""))
+                .andExpect(jsonPath("$.data.authorAvatar").value("/api/default-avatar?seed=anonymous&name=匿"))
                 .andExpect(jsonPath("$.data.authorId").isString());
 
         mockMvc.perform(delete("/api/posts/{id}", postId)
@@ -427,8 +431,12 @@ class PostControllerTests {
             UserAccountManagerImpl.class,
             AuthManagerImpl.class,
             PostManagerImpl.class,
+            PostCommentManagerImpl.class,
+            NoopCommentActivityPublisher.class,
+            UserNotificationManagerImpl.class,
             UploadManagerImpl.class,
             SystemManagerImpl.class,
+            AvatarUrlBuilder.class,
             SystemConvert.class,
             UserAccountConvert.class,
             PostConvert.class,

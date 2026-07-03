@@ -47,6 +47,14 @@ public interface PostCommentDao {
     List<PostCommentDO> list(CommentQuery commentQuery);
 
     /**
+     * 查询帖子下的全部正常评论。
+     *
+     * @param postId 帖子主键
+     * @return 评论列表
+     */
+    List<PostCommentDO> listActiveByPostId(@Param("postId") Long postId);
+
+    /**
      * 统计评论总数。
      *
      * @param commentQuery 查询条件

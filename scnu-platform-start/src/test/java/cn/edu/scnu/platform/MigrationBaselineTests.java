@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -123,6 +124,73 @@ class MigrationBaselineTests {
 
         assertNotNull(commentCount);
         assertNotNull(commentImageCount);
+    }
+
+    @Test
+    void commentImageTableShouldContainUploaderColumnAfterMigration() {
+        List<String> columnNames = jdbcTemplate.queryForList(
+                "SELECT LOWER(column_name) FROM information_schema.columns WHERE LOWER(table_name) = 'comment_image'",
+                String.class);
+
+        assertTrue(columnNames.contains("uploader_id"));
+    }
+
+    @Test
+    void latestMigrationShouldRemoveCommentImagesBelongingToDeletedComments() {
+        String url = "jdbc:h2:mem:migration_cleanup_" + System.nanoTime() + ";MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false";
+        DriverManagerDataSource migrationDataSource = new DriverManagerDataSource(url, "sa", "");
+        migrationDataSource.setDriverClassName("org.h2.Driver");
+
+        Flyway.configure()
+                .dataSource(migrationDataSource)
+                .locations("classpath:db/migration")
+                .target("5")
+                .load()
+                .migrate();
+
+        JdbcTemplate migrationJdbcTemplate = new JdbcTemplate(migrationDataSource);
+        migrationJdbcTemplate.execute("""
+                INSERT INTO post_comment (
+                    id, post_id, parent_id, reply_to_user_id, reply_to_name, content,
+                    author_id, author_name, author_avatar, anonymous, anonymous_name,
+                    anonymous_avatar, status, create_time, update_time
+                ) VALUES
+                    (1001, 2001, 0, NULL, NULL, 'deleted comment', 3001, 'Deleted Author', '', FALSE, '匿名用户', '', 'deleted', TIMESTAMP '2026-07-01 10:00:00', TIMESTAMP '2026-07-01 10:00:00'),
+                    (1002, 2001, 0, NULL, NULL, 'active comment', 3001, 'Deleted Author', '', FALSE, '匿名用户', '', 'active', TIMESTAMP '2026-07-01 10:01:00', TIMESTAMP '2026-07-01 10:01:00')
+                """);
+        migrationJdbcTemplate.execute("""
+                INSERT INTO comment_image (
+                    id, comment_id, image_url, sort_order, create_time, uploader_id
+                ) VALUES
+                    (5001, 1001, 'http://localhost:8080/api/uploads/comment/deleted.png', 0, TIMESTAMP '2026-07-01 10:00:00', 3001),
+                    (5002, 1002, 'http://localhost:8080/api/uploads/comment/active.png', 0, TIMESTAMP '2026-07-01 10:01:00', 3001)
+                """);
+
+        Flyway.configure()
+                .dataSource(migrationDataSource)
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
+
+        Integer deletedCommentImageCount = migrationJdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM comment_image ci
+                        INNER JOIN post_comment pc ON pc.id = ci.comment_id
+                        WHERE pc.status = 'deleted'
+                        """,
+                Integer.class);
+        Integer activeCommentImageCount = migrationJdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM comment_image ci
+                        INNER JOIN post_comment pc ON pc.id = ci.comment_id
+                        WHERE pc.status = 'active'
+                        """,
+                Integer.class);
+
+        assertEquals(0, deletedCommentImageCount);
+        assertEquals(1, activeCommentImageCount);
     }
 
     @Test

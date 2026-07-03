@@ -3,6 +3,7 @@ package cn.edu.scnu.platform.biz.convert;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
 import cn.edu.scnu.platform.biz.model.dto.CurrentUserInfoDTO;
 import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,6 +13,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class UserAccountConvert {
+
+    private final AvatarUrlBuilder avatarUrlBuilder;
+
+    public UserAccountConvert(AvatarUrlBuilder avatarUrlBuilder) {
+        this.avatarUrlBuilder = avatarUrlBuilder;
+    }
 
     public UserInfoVO toUserInfoVO(UserAccountDO userAccountDO) {
         if (userAccountDO == null) {
@@ -23,10 +30,11 @@ public class UserAccountConvert {
         userInfoVO.setName(userAccountDO.getName());
         userInfoVO.setPhone(userAccountDO.getPhone());
         userInfoVO.setIdentity(userAccountDO.getIdentity());
-        userInfoVO.setAvatar(userAccountDO.getAvatar());
+        userInfoVO.setAvatar(avatarUrlBuilder.resolveUserAvatar(userAccountDO));
         userInfoVO.setPostCount(userAccountDO.getPostCount());
         userInfoVO.setCommentCount(userAccountDO.getCommentCount());
         userInfoVO.setStatus(userAccountDO.getStatus());
+        userInfoVO.setCreateTime(ApiDateTimeConverter.format(userAccountDO.getCreateTime()));
         return userInfoVO;
     }
 

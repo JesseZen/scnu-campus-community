@@ -76,7 +76,9 @@ class UserControllerTests {
                         .header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.studentId").value("2021006003"))
-                .andExpect(jsonPath("$.data.phone").value("13800138000"));
+                .andExpect(jsonPath("$.data.phone").value("13800138000"))
+                .andExpect(jsonPath("$.data.createTime").value(Matchers.matchesPattern(
+                        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:[+-]\\d{2}:\\d{2}|Z)$")));
     }
 
     @Test
@@ -90,7 +92,7 @@ class UserControllerTests {
     }
 
     @Test
-    void updateProfileShouldPersistPhoneAndAvatarButIgnoreName() throws Exception {
+    void updateProfileShouldPersistNamePhoneAndAvatar() throws Exception {
         String token = registerAndExtractToken("2021006005", "旧姓名", "student");
 
         mockMvc.perform(put("/api/users/profile")
@@ -104,9 +106,28 @@ class UserControllerTests {
                                 """)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.name").value("旧姓名"))
+                .andExpect(jsonPath("$.data.name").value("新姓名"))
                 .andExpect(jsonPath("$.data.phone").value("13900139000"))
-                .andExpect(jsonPath("$.data.avatar").value("https://cdn.example/avatar.png"));
+                .andExpect(jsonPath("$.data.avatar").value("https://cdn.example/avatar.png"))
+                .andExpect(jsonPath("$.data.createTime").value(Matchers.matchesPattern(
+                        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:[+-]\\d{2}:\\d{2}|Z)$")));
+    }
+
+    @Test
+    void updateProfileShouldFallBackToGeneratedAvatarWhenAvatarIsBlank() throws Exception {
+        String token = registerAndExtractToken("2021006007", "空头像用户", "student");
+
+        mockMvc.perform(put("/api/users/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "avatar":""
+                                }
+                                """)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatar")
+                        .value(Matchers.startsWith("/api/default-avatar?seed=2021006007")));
     }
 
     @Test

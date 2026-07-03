@@ -24,6 +24,7 @@ import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserNotificationServiceImpl;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
@@ -283,6 +284,7 @@ class UserNotificationControllerTests {
             PostCommentManagerImpl.class,
             UploadManagerImpl.class,
             SystemManagerImpl.class,
+            AvatarUrlBuilder.class,
             SystemConvert.class,
             UserAccountConvert.class,
             PostConvert.class,

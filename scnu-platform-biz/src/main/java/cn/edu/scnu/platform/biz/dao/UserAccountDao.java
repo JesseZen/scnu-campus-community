@@ -79,6 +79,7 @@ public interface UserAccountDao {
      * @param updateTime 更新时间
      * @return 影响行数
      */
-    int updateProfile(@Param("id") Long id, @Param("phone") String phone,
-            @Param("avatar") String avatar, @Param("updateTime") java.time.LocalDateTime updateTime);
+    int updateProfile(@Param("id") Long id, @Param("name") String name,
+            @Param("phone") String phone, @Param("avatar") String avatar,
+            @Param("updateTime") java.time.LocalDateTime updateTime);
 }

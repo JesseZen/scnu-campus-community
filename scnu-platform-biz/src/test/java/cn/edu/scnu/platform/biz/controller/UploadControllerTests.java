@@ -43,6 +43,7 @@ import cn.edu.scnu.platform.biz.service.impl.AuthServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.HealthCheckServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
@@ -328,6 +329,7 @@ class UploadControllerTests {
             AuthManagerImpl.class,
             UploadManagerImpl.class,
             SystemManagerImpl.class,
+            AvatarUrlBuilder.class,
             SystemConvert.class,
             UserAccountConvert.class,
             GlobalExceptionHandler.class,

@@ -11,6 +11,7 @@ public class CommentImageDO {
 
     private Long id;
     private Long commentId;
+    private Long uploaderId;
     private String imageUrl;
     private Integer sortOrder;
     private LocalDateTime createTime;
@@ -29,6 +30,14 @@ public class CommentImageDO {
 
     public void setCommentId(Long commentId) {
         this.commentId = commentId;
+    }
+
+    public Long getUploaderId() {
+        return uploaderId;
+    }
+
+    public void setUploaderId(Long uploaderId) {
+        this.uploaderId = uploaderId;
     }
 
     public String getImageUrl() {
@@ -60,6 +69,7 @@ public class CommentImageDO {
         return "CommentImageDO{"
                 + "id=" + id
                 + ", commentId=" + commentId
+                + ", uploaderId=" + uploaderId
                 + ", imageUrl='" + imageUrl + '\''
                 + ", sortOrder=" + sortOrder
                 + ", createTime=" + createTime

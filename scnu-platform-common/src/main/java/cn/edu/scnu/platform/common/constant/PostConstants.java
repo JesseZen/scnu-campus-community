@@ -12,7 +12,7 @@ public final class PostConstants {
     public static final int MAX_PAGE_SIZE = 50;
     public static final int MAX_IMAGE_COUNT = 9;
     public static final String ANONYMOUS_NAME = "匿名用户";
-    public static final String ANONYMOUS_AVATAR = "";
+    public static final String ANONYMOUS_AVATAR = AvatarConstants.ANONYMOUS_AVATAR_URL;
     public static final String DATETIME_PATTERN = "yyyy-MM-dd HH:mm:ss";
 
     private PostConstants() {

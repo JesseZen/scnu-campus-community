@@ -24,6 +24,7 @@ import cn.edu.scnu.platform.biz.service.impl.PostCommentServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.PostServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UserProfileServiceImpl;
 import cn.edu.scnu.platform.biz.service.impl.UploadServiceImpl;
+import cn.edu.scnu.platform.biz.support.AvatarUrlBuilder;
 import cn.edu.scnu.platform.biz.support.JwtTokenService;
 import cn.edu.scnu.platform.common.config.properties.JwtProperties;
 import cn.edu.scnu.platform.common.config.properties.UploadProperties;
@@ -38,6 +39,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.MockReset;
 import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
@@ -109,7 +111,7 @@ class PostCommentControllerTests {
     @Autowired
     private MockMvc mockMvc;
 
-    @SpyBean(reset = MockReset.AFTER)
+    @MockBean(reset = MockReset.AFTER)
     private CommentActivityPublisher commentActivityPublisher;
 
     @SpyBean(reset = MockReset.AFTER)
@@ -170,11 +172,12 @@ class PostCommentControllerTests {
                 .andExpect(jsonPath("$.data.records", hasSize(2)))
                 .andExpect(jsonPath("$.data.records[0].id").value(commentId))
                 .andExpect(jsonPath("$.data.records[0].authorName").value("匿名用户"))
-                .andExpect(jsonPath("$.data.records[0].authorAvatar").value(""))
+                .andExpect(jsonPath("$.data.records[0].authorAvatar").value("/api/default-avatar?seed=anonymous&name=匿"))
                 .andExpect(jsonPath("$.data.records[0].anonymous").value(true))
                 .andExpect(jsonPath("$.data.records[1].id").value(replyId))
                 .andExpect(jsonPath("$.data.records[1].parentId").value(commentId))
-                .andExpect(jsonPath("$.data.records[1].replyToName").value("匿名用户"));
+                .andExpect(jsonPath("$.data.records[1].replyToName").value("匿名用户"))
+                .andExpect(jsonPath("$.data.records[1].createTime").value(org.hamcrest.Matchers.containsString("T")));
 
         mockMvc.perform(delete("/api/posts/{postId}/comments/{commentId}", postId, commentId)
                         .header("Authorization", "Bearer " + otherToken))
@@ -185,6 +188,11 @@ class PostCommentControllerTests {
                         .header("Authorization", "Bearer " + teacherToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").doesNotExist());
+
+        mockMvc.perform(get("/api/posts/{postId}/comments", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(0))
+                .andExpect(jsonPath("$.data.records", hasSize(0)));
     }
 
     @Test
@@ -280,6 +288,31 @@ class PostCommentControllerTests {
         }
     }
 
+    @Test
+    void deleteShouldCleanupCommentImagesAndStoredFiles() throws Exception {
+        String token = registerAndExtractToken("2021003010", "删除图片用户", "student");
+        String teacherToken = registerAndExtractToken("2021003011", "删除教师", "teacher");
+        String postId = publishPostAndExtractId(token, "Delete image post", "Delete image target content", false);
+        String commentId = publishCommentAndExtractIdWithImage(token, postId, "Delete image comment", false);
+        String replyId = replyCommentAndExtractId(token, postId, commentId, "Delete child reply", false);
+
+        mockMvc.perform(delete("/api/posts/{postId}/comments/{commentId}", postId, commentId)
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/posts/{postId}/comments", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(0))
+                .andExpect(jsonPath("$.data.records", hasSize(0)));
+
+        assertEquals(0, commentImageDao.listByCommentId(Long.valueOf(commentId)).size());
+        assertEquals(0, commentImageDao.listByCommentId(Long.valueOf(replyId)).size());
+        long fileCount = countStoredFiles();
+        if (fileCount != 0L) {
+            throw new AssertionError("Expected comment images to be cleaned up after delete, actual count: " + fileCount);
+        }
+    }
+
     private String registerAndExtractToken(String studentId, String name, String identity) throws Exception {
         String response = mockMvc.perform(post("/api/auth/register")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
@@ -323,6 +356,20 @@ class PostCommentControllerTests {
     private String publishCommentAndExtractId(String token, String postId, String content, Boolean anonymous)
             throws Exception {
         String response = mockMvc.perform(multipart("/api/posts/{postId}/comments", postId)
+                        .param("content", content)
+                        .param("anonymous", String.valueOf(anonymous))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return extractField(response, "id");
+    }
+
+    private String publishCommentAndExtractIdWithImage(String token, String postId, String content, Boolean anonymous)
+            throws Exception {
+        String response = mockMvc.perform(multipart("/api/posts/{postId}/comments", postId)
+                        .file(new MockMultipartFile("images", "demo.png", "image/png", pngBytes()))
                         .param("content", content)
                         .param("anonymous", String.valueOf(anonymous))
                         .header("Authorization", "Bearer " + token))
@@ -410,6 +457,7 @@ class PostCommentControllerTests {
             PostCommentManagerImpl.class,
             UploadManagerImpl.class,
             SystemManagerImpl.class,
+            AvatarUrlBuilder.class,
             SystemConvert.class,
             UserAccountConvert.class,
             PostConvert.class,
