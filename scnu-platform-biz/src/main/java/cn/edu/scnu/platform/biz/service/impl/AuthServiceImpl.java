@@ -8,6 +8,7 @@ import cn.edu.scnu.platform.biz.manager.UserAccountManager;
 import cn.edu.scnu.platform.biz.model.dataobject.UserAccountDO;
 import cn.edu.scnu.platform.biz.model.dto.AuthLoginDTO;
 import cn.edu.scnu.platform.biz.model.dto.AuthRegisterDTO;
+import cn.edu.scnu.platform.biz.model.enums.UserIdentityEnum;
 import cn.edu.scnu.platform.biz.model.vo.AuthTokenVO;
 import cn.edu.scnu.platform.biz.model.vo.UserInfoVO;
 import cn.edu.scnu.platform.biz.service.AuthService;
@@ -51,7 +52,8 @@ public class AuthServiceImpl implements AuthService {
         userAccountDO.setStudentId(authRegisterDTO.getStudentId());
         userAccountDO.setName(authRegisterDTO.getName());
         userAccountDO.setPhone(authRegisterDTO.getPhone());
-        userAccountDO.setIdentity(authRegisterDTO.getIdentity());
+        // Public registration can only create student accounts. Teacher accounts are provisioned separately.
+        userAccountDO.setIdentity(UserIdentityEnum.STUDENT.getCode());
         userAccountDO.setPasswordHash(authManager.encodePassword(authRegisterDTO.getPassword()));
         userAccountDO.setAvatar(avatarUrlBuilder.buildUserAvatar(
                 authRegisterDTO.getStudentId(),

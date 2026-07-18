@@ -46,6 +46,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -110,6 +111,9 @@ class PostCommentControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @MockBean(reset = MockReset.AFTER)
     private CommentActivityPublisher commentActivityPublisher;
@@ -329,6 +333,21 @@ class PostCommentControllerTests {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+        if ("teacher".equals(identity)) {
+            jdbcTemplate.update("UPDATE user_account SET identity = ? WHERE student_id = ?", "teacher", studentId);
+            response = mockMvc.perform(post("/api/auth/login")
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "username":"%s",
+                                      "password":"123456"
+                                    }
+                                    """.formatted(studentId)))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+        }
         return extractField(response, "token");
     }
 

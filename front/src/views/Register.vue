@@ -39,12 +39,6 @@
               maxlength="11"
             />
           </el-form-item>
-          <el-form-item prop="identity">
-            <el-select v-model="form.identity" placeholder="请选择身份" size="large" style="width: 100%">
-              <el-option label="学生" value="student" />
-              <el-option label="教师" value="teacher" />
-            </el-select>
-          </el-form-item>
           <el-form-item prop="password">
             <el-input
               v-model="form.password"
@@ -96,7 +90,6 @@ const form = reactive({
   studentId: '',
   name: '',
   phone: '',
-  identity: '',
   password: '',
   confirmPassword: ''
 })
@@ -133,9 +126,6 @@ const rules = {
       }
     }, trigger: 'blur' }
   ],
-  identity: [
-    { required: true, message: '请选择身份', trigger: 'change' }
-  ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { validator: (rule, value, callback) => {
@@ -164,7 +154,6 @@ const handleRegister = async () => {
         studentId: form.studentId,
         name: form.name,
         phone: form.phone,
-        identity: form.identity,
         password: form.password
       })
 

@@ -23,8 +23,9 @@ public class AuthRegisterDTO {
     @Pattern(regexp = "^1\\d{10}$", message = "手机号格式不正确")
     private String phone;
 
-    @NotBlank(message = "身份不能为空")
-    @Pattern(regexp = "^(student|teacher)$", message = "身份类型不正确")
+    /**
+     * Retained for compatibility with older clients. Public registration always creates a student account.
+     */
     private String identity;
 
     @NotBlank(message = "密码不能为空")

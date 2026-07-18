@@ -39,6 +39,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,6 +97,9 @@ class PostControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -361,6 +365,21 @@ class PostControllerTests {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+        if ("teacher".equals(identity)) {
+            jdbcTemplate.update("UPDATE user_account SET identity = ? WHERE student_id = ?", "teacher", studentId);
+            response = mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "username":"%s",
+                                      "password":"123456"
+                                    }
+                                    """.formatted(studentId)))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+        }
         int tokenStart = response.indexOf("\"token\":\"");
         int valueStart = tokenStart + "\"token\":\"".length();
         int valueEnd = response.indexOf('"', valueStart);

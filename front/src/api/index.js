@@ -86,6 +86,22 @@ export function deletePost(id) {
   })
 }
 
+export function updatePostTop(id, top) {
+  return request({
+    url: `/posts/${id}/top`,
+    method: 'PUT',
+    data: { top }
+  })
+}
+
+export function updatePostEssence(id, essence) {
+  return request({
+    url: `/posts/${id}/essence`,
+    method: 'PUT',
+    data: { essence }
+  })
+}
+
 export function getComments(postId, params) {
   return request({
     url: `/posts/${postId}/comments`,

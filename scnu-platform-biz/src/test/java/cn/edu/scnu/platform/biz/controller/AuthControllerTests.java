@@ -70,6 +70,23 @@ class AuthControllerTests {
     }
 
     @Test
+    void registerShouldAlwaysCreateStudentAccountWhenTeacherIdentityIsRequested() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "studentId":"2021001002",
+                                  "name":"教师申请人",
+                                  "phone":"13800138002",
+                                  "identity":"teacher",
+                                  "password":"123456"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userInfo.identity").value("student"));
+    }
+
+    @Test
     void registerShouldRejectDuplicateAccount() throws Exception {
         registerDefaultAccount();
 

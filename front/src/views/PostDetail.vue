@@ -21,7 +21,22 @@
                 <span class="post-time">{{ formatFullDate(post.createTime) }}</span>
               </div>
             </div>
-            <span class="category-tag">{{ getCategoryName(post.category) }}</span>
+            <div class="post-header-actions">
+              <span class="category-tag">{{ getCategoryName(post.category) }}</span>
+              <el-dropdown v-if="isModerator" trigger="click" @command="handleModerationCommand">
+                <button class="moderation-trigger" type="button">管理</button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="top">
+                      {{ post.isTop ? '取消置顶' : '设为置顶' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="essence">
+                      {{ post.isEssence ? '取消精华' : '设为精华' }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </div>
 
           <div class="post-content">
@@ -124,7 +139,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import CommentThread from '@/components/CommentThread.vue'
-import { createComment, deleteComment, getComments, getPostDetail, replyComment } from '@/api'
+import {
+  createComment,
+  deleteComment,
+  getComments,
+  getPostDetail,
+  replyComment,
+  updatePostEssence,
+  updatePostTop
+} from '@/api'
 import { useUserStore } from '@/stores/user'
 import { formatFullDate, throttle } from '@/utils/common'
 import { buildCommentFormData, buildReplyFormData } from './postDetailActions'
@@ -178,6 +201,31 @@ const loadPost = async () => {
     console.error('Load post error:', err)
   } finally {
     loading.value = false
+  }
+}
+
+const handleModerationCommand = async (command) => {
+  if (!post.value) return
+
+  const isTopAction = command === 'top'
+  const currentValue = isTopAction ? post.value.isTop : post.value.isEssence
+  const actionLabel = isTopAction ? (currentValue ? '取消置顶' : '设为置顶') : (currentValue ? '取消精华' : '设为精华')
+
+  try {
+    await ElMessageBox.confirm(`确定要${actionLabel}吗？`, '帖子管理', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    const response = isTopAction
+      ? await updatePostTop(post.value.id, !currentValue)
+      : await updatePostEssence(post.value.id, !currentValue)
+    post.value = response.data
+    ElMessage.success(`${actionLabel}成功`)
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('操作失败，请重试')
+    }
   }
 }
 
@@ -418,6 +466,27 @@ onUnmounted(() => {
     background: rgba(200, 16, 46, 0.1);
     padding: 4px 12px;
     border-radius: 12px;
+  }
+}
+
+.post-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.moderation-trigger {
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  color: #666;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 8px;
+
+  &:hover {
+    border-color: #c8102e;
+    color: #c8102e;
   }
 }
 
